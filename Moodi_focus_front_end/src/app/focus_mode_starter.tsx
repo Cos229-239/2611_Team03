@@ -4,6 +4,10 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 export default function Index() {
   return (
     <View style={styles.container}>
+       <Image
+              source={require('../../assets/images/Dreamy-Lavender-Cloud-Pattern.png')}
+              style={styles.backgroundImage}
+            />
       <Text style={styles.header}>✧Moodi✧</Text>
       <Text style={styles.text}>Enable Focus Mode for Your Child</Text> 
 
@@ -30,6 +34,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#30205D',
     alignItems: "center",
     justifyContent: "center",
+  },
+  backgroundImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   image: {
     width: 350,
