@@ -53,13 +53,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   Button1: {
-    backgroundColor: '#411C86',
+    backgroundColor: '#6A0DAD',
     padding: 15,
     borderRadius: 5,
     borderWidth: 1,
     width: '60%',
     alignItems: 'center',
-    borderColor: '#A443EE',
+    borderColor: '#FFD700',
     marginTop: 20,
   },
   pressed: {
