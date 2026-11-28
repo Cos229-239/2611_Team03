@@ -1,4 +1,4 @@
-﻿// Root navigation stack configuring our main screen and slide-up Add Task modal
+﻿// Root navigation stack configuring app screens and slide-up Add Task modal
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -13,8 +13,11 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: '#120726' },
         }}
       >
-        {/* Main Calendar & Task Dashboard */}
+        {/* App Entry Screen */}
         <Stack.Screen name="index" />
+
+        {/* Calendar & Task Dashboard */}
+        <Stack.Screen name="calendar-view" />
 
         {/* Modal screen for creating a Child Mission or Parent Task */}
         <Stack.Screen
