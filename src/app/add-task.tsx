@@ -25,3 +25,12 @@ const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
   { level: 4, label: 'Max Effort', treats: 6 },
 ];
 
+// LOW-STRESS timing choices instead of strict deadlines for users focused on anxiety managment and stress reduction
+const FEEL_OPTIONS: { value: TimingFeel; label: string }[] = [
+  { value: 'flexible', label: 'Flexible' },
+  { value: 'on-time', label: 'On Time' },
+  { value: 'getting-tight!', label: 'Getting Tight!' },
+  { value: 'oops!', label: 'Oops!' },
+];
+
+//
