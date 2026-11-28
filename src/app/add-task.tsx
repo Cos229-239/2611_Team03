@@ -33,4 +33,38 @@ const FEEL_OPTIONS: { value: TimingFeel; label: string }[] = [
   { value: 'oops!', label: 'Oops!' },
 ];
 
-//
+// Add task screen and keeps track of user input
+export default function AddTaskScreen() {
+  //pull active user role, date that user selected, and save function from zustand store
+  const { currentRole, selectedDate, addTask } = useAppState();
+
+  //Track the form inputs as user tpyues or taps options
+  const [title, setTitle] = useState('');
+  const [description, setDescription] =useState('');
+  const [targetTime, setTargetTime] = useState('');
+  const [effort, setEffort] = useState<TaskEffort>(1);
+  const [timingFeel, setTimingFeel] = useState<TimingFeel>('flexible');
+  const [requiresReview, setRequiresReview] = useState(currentRole === 'parent');
+  const [errorMsg, setErrorMsg] = useState('');
+
+//Makes sure user types a title, saves the new task to the store and goes back to the previous screen
+const handleSaveTask = () => {
+  if (!title.trim()) {
+    setErrorMsg('Please enter a title for your task.');
+    return;
+  }
+  addTask({
+    title,
+    description,
+    assignedTo: 'kid-1', // This should be set to the appropriate user ID or name
+    createdBy: currentRole,
+    targetDate: selectedDate,
+    targetTime,
+    timingFeel,
+    effort,
+    requiresReview,
+  });
+router.back();
+};
+
+}
