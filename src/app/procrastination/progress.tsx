@@ -104,9 +104,6 @@ styles.progressFill,
 />
 </View>
 
-<Text style={styles.encouragement}>
-🏆 Great start! Your pet is cheering you on!
-</Text>
 <Pressable
     style={styles.continueButton}
     onPress={() => router.push('/procrastination')}
@@ -115,6 +112,10 @@ styles.progressFill,
             {'continue to next step ➡️'}
         </Text>
     </Pressable>
+
+<Text style={styles.encouragement}>
+🏆 Great start! Your pet is cheering you on!
+</Text>
 
 <Pressable
 style={styles.timerButton}
