@@ -16,10 +16,10 @@ export default function RootLayout() {
         {/* App Entry Screen */}
         <Stack.Screen name="index" />
 
-        {/* Calendar & Task Dashboard */}
+        {/* CAlendar & Task Dashboard */}
         <Stack.Screen name="calendar-view" />
 
-        {/* Modal screen for creating a Child Mission or Parent Task */}
+        {/* screen for creating a Child Mission or Parent Task */}
         <Stack.Screen
           name="add-task"
           options={{

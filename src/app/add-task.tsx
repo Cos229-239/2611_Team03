@@ -67,4 +67,63 @@ const handleSaveTask = () => {
 router.back();
 };
 
+// Dark purple screen, top header, and task ttile box styling
+return (
+  <LinearGradient colors={['#120726', '#1A0B3D']} style={styles.gradient}>
+  {/*Keeps content away from phone notches and slides up when keyboard opens*/}
+  <SafeAreaView style={styles.safeArea}>
+    <KeyboardAvoidingView
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    style={styles.flex}
+    >
+    {/* Top header with the screen title and Cancel button */}
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>
+              {currentRole === 'parent' ? 'Assign Family Task' : 'New Mochi Mission'}
+            </Text>
+            <Pressable onPress={() => router.back()} style={styles.closeBtn}>
+              <Text style={styles.closeBtnText}>Cancel</Text>
+            </Pressable>
+          </View>
+          </KeyboardAvoidingView>
+      </SafeAreaView>
+    </LinearGradient>
+  );
 }
+
+// Styling for the screen layout and colors
+const styles = StyleSheet.create({
+  gradient: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  closeBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  closeBtnText: {
+    color: '#E2D9F3',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+});

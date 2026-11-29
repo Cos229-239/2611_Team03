@@ -11,7 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppState } from '../moodiBrain/useAppState';
-import { Task, TimingFeel } from '../dataPoints/moodiData';
+import { calculateTimingFeel, Task, TimingFeel } from '../dataPoints/moodiData';
 
 // Color badges for each stress-reduced timing feel option
 const FEEL_COLORS: Record<TimingFeel, { bg: string; text: string }> = {
@@ -108,9 +108,19 @@ export default function CalendarTaskMainScreen() {
 
   // Renders an individual task card with treat reward, timing badge, and role-aware actions
   const renderTaskCard = (task: Task) => {
-    const isCompleted = task.progress === 'completed';
+   const isCompleted = task.progress === 'completed';
     const isPending = task.progress === 'pending-review';
-    const feelStyle = FEEL_COLORS[task.timingFeel];
+    const liveFeel: TimingFeel = isCompleted
+      ? 'flexible'
+      : calculateTimingFeel(
+          task.targetDate,
+          task.targetTime,
+          task.effort,
+          task.estimatedMinutes
+        );
+    const feelStyle = FEEL_COLORS[liveFeel];
+    
+    
 
     return (
       <View
@@ -143,12 +153,14 @@ export default function CalendarTaskMainScreen() {
 
           <View style={[styles.feelBadge, { backgroundColor: feelStyle.bg }]}>
             <Text style={[styles.feelText, { color: feelStyle.text }]}>
-              {task.timingFeel}
+              {liveFeel}
             </Text>
           </View>
 
           <Text style={styles.metaText}>
-            Effort {task.effort}/4 {task.targetTime ? `• ${task.targetTime}` : ''}
+            Effort {task.effort}/4 
+            {task.estimatedMinutes ? ` • ~${task.estimatedMinutes}m` : ''}
+            {task.targetTime ? ` • ${task.targetTime}` : ''}
           </Text>
 
           {task.requiresReview && !isCompleted ? (
