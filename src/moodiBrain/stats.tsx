@@ -2,7 +2,7 @@
 // Mochi's stat economy. PURE TypeScript: no React, no Supabase imports, ever.
 //
 // Convention: every stat is 0-100 and HIGHER IS BETTER.
-// That means `hunger` is really a fullness meter (100 = full, 0 = starving).
+// That means `bond` is really a friendship meter (100 = moodi trusts you, 0 = moodi feels neglected).
 // Your team should confirm or change this on Day 1, because the UI meters depend on it.
 
 export type PetStats = {
@@ -35,11 +35,11 @@ export const STARTING_STATS: PetStats = {
 
 // DRAFT NUMBERS. Tune these as a team; they are the whole feel of the game.
 export const EVENT_EFFECTS: Record<PetEvent['type'], Partial<PetStats>> = {
-  TASK_COMPLETED: { happiness: +10, health: +2 },
+  TASK_COMPLETED: { happiness: +10, health: +2, bond: +1, energy: -3 },
   TASK_OVERDUE: { happiness: -5, health: -5 },
   PET_FED_FOOD: { health: +30, happiness: +3 },
   PET_FED_SNACKS: { energy: +10, happiness: +1 },
-  PET_RESTED: { energy: +40 },
+  PET_RESTED: { energy: +40, health: +5, happiness: +2 },
 };
 
 function clamp(value: number, min: number, max: number): number {
