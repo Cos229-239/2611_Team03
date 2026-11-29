@@ -56,13 +56,6 @@ return (
         <Text style={styles.backButtonText}>⬅️ Back</Text>
     </Pressable>
 
-    <Pressable
-    style={styles.nextButton}
-    onPress={() => router.push('/procrastination/choose-task')}
-    >
-        <Text style={styles.nextButtonText}>Next ➡️</Text>
-    </Pressable>
-
 <Text style={styles.title}>Break It Down</Text>
 <Text style={styles.subtitle}>One small step at a time</Text>
 <Image
@@ -114,6 +107,14 @@ styles.progressFill,
 <Text style={styles.encouragement}>
 🏆 Great start! Your pet is cheering you on!
 </Text>
+<Pressable
+    style={styles.continueButton}
+    onPress={() => router.push('/procrastination')}
+    >
+        <Text style={styles.continueButtonText}>
+            {'continue to next step ➡️'}
+        </Text>
+    </Pressable>
 
 <Pressable
 style={styles.timerButton}
@@ -276,17 +277,20 @@ backButtonText: {
     fontSize: 16,
     fontWeight: 'bold',
 },
-nextButton: {
-    alignSelf: 'flex-end',
-    marginTop: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+continueButton: {
+    width: '100%',
     backgroundColor: '#6F2DBD',
+    borderColor: '#FFD700',
+    borderWidth: 2,
+    borderRadius: 18,
+    paddingVertical: 12,
+    marginTop: 14,
+    marginBottom: 8,
+    alignItems: 'center',
 },
-nextButtonText: {
+continueButtonText: { 
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: 'bold',  
 },
 });
