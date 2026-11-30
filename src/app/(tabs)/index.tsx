@@ -104,7 +104,7 @@ export default function OasisScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: 90, paddingHorizontal: 20, paddingBottom: 32 },
-  meterRow: { flexDirection: 'row', gap: 12 },
+  meterRow: { flexDirection: 'row', gap: 200 },
   meterSlot: { flex: 1 },
   bottomRow: { marginBottom: 24 },
   mochiWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
