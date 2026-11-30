@@ -1,18 +1,33 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+﻿// Root navigation stack configuring app screens and slide-up Add Task modal
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+export default function RootLayout() {
+  return (
+    <>
+      {/* Keep status bar icons light against the dark purple theme */}
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: '#120726' },
+        }}
+      >
+        {/* App Entry Screen */}
+        <Stack.Screen name="index" />
 
-SplashScreen.preventAutoHideAsync();
+        {/* CAlendar & Task Dashboard */}
+        <Stack.Screen name="calendar-view" />
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+        {/* screen for creating a Child Mission or Parent Task */}
+        <Stack.Screen
+          name="add-task"
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+          }}
+        />
+      </Stack>
+    </>
   );
 }
