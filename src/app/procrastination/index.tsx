@@ -355,7 +355,7 @@ the more rewards you earn!
 <View style={styles.bottomNav}>
 <Pressable
 style={styles.navItem}
-onPress={() => router.push('/')}
+onPress={() => router.push('/calendar-view')}
 >
 <Text style={styles.navIcon}>⌂</Text>
 <Text style={styles.navText}>Home</Text>
