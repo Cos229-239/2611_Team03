@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {router } from 'expo-router';
 import { useAppState } from '../moodiBrain/useAppState';
 import { TaskEffort, TimingFeel } from '../dataPoints/moodiData';
+import BottomNav from '../components/BottomNav';
 
 // Sets how many treats ochi gets based on how hard the task is
 const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
@@ -86,6 +87,9 @@ return (
             </Pressable>
           </View>
           </KeyboardAvoidingView>
+
+          {/* Reusable Bottom Navigation Bar */}
+          <BottomNav activeTab="home" />
       </SafeAreaView>
     </LinearGradient>
   );
