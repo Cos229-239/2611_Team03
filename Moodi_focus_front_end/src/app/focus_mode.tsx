@@ -81,7 +81,6 @@ export default function Index() {
           <Text style={styles.controlLabel}>End early</Text>
         </Pressable>
       </View>
-
     </View>
   );
 }

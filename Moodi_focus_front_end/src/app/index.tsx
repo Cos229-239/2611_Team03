@@ -24,6 +24,7 @@ export default function Index() {
         <Text style={styles.ButtonText}>I'm a Child</Text>
       </Pressable>
     </View>
+    
   );
 }
 
@@ -85,6 +86,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderColor: '#FFD700',
     marginTop: 20,
+    marginBottom: 30,
   },
   pressed: {
     opacity: 0.5
