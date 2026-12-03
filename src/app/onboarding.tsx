@@ -1,4 +1,4 @@
-// app/onboarding.tsx
+// src/app/onboarding.tsx
 // Onboarding screens 1 and 2 (Moodi intro, Mochi intro).
 // Screens 3-6 are NOT separate screens: they run as a spotlight tutorial on the real Oasis tab.
 
