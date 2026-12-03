@@ -13,11 +13,20 @@ export type PetStats = {
 };
 
 export type PetEvent =
+<<<<<<< Updated upstream:src/game/stats.ts
   | { type: 'TASK_COMPLETED'}
   | { type: 'TASK_OVERDUE'  }
   | { type: 'PET_FED_FOOD'  }
   | { type: 'PET_FED_SNACKS'}
   | { type: 'PET_RESTED'    };
+=======
+  | { type: 'TASK_COMPLETED' }
+  | { type: 'TASK_OVERDUE' }
+  | { type: 'PET_FED' }
+  | { type: 'PET_RESTED' }
+//| { type: 'PET_PLAYED' }
+  | { type: 'PET_FED_SNACK'};
+>>>>>>> Stashed changes:src/app/game/stats.ts
 
 export const STAT_MIN = 0;
 export const STAT_MAX = 100;
@@ -35,11 +44,19 @@ export const STARTING_STATS: PetStats = {
 
 // DRAFT NUMBERS. Interactions with Mochi, tuning together.
 export const EVENT_EFFECTS: Record<PetEvent['type'], Partial<PetStats>> = {
+<<<<<<< Updated upstream:src/game/stats.ts
   TASK_COMPLETED: { happiness: +10, health: +2, bond: +1, energy: -3 },
   TASK_OVERDUE: { happiness: -5, health: -5 },
   PET_FED_FOOD: { health: +30, happiness: +3 },
   PET_FED_SNACKS: { energy: +10, happiness: +8 },
   PET_RESTED: { energy: +40, health: +5, happiness: +2 },
+=======
+  TASK_COMPLETED: { happiness: +10, health: +2 },
+  TASK_OVERDUE: { happiness: -5, health: -5,  },
+  PET_FED: { hunger: +30, happiness: +3 },
+  PET_RESTED: { energy: +40 },
+  PET_FED_SNACK: { energy: +10, happiness: +1 },
+>>>>>>> Stashed changes:src/app/game/stats.ts
 };
 
 function clamp(value: number, min: number, max: number): number {
