@@ -36,7 +36,7 @@ export default function Index() {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../assets/images/Mochi-moonlit-nook.png')}
+        source={require('../../../assets/images/Mochi-moonlit-nook.png')}
         style={styles.image}
       />
       <Text style={styles.header}>✧Moodi✧</Text>
