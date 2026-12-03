@@ -15,7 +15,7 @@ import { useSpotlight } from '../../../components/tutorial/SpotlightProvider';
 import { OASIS_TUTORIAL } from '../../../components/tutorial/tutorialSteps';
 import { markTutorialSeen } from '../../../lib/onboarding';
 
-const BACKDROP = require('../../../assets/images/pet-oasis-backdrop.png');
+const BACKDROP = require('../../../../assets/images/pet-oasis-backdrop.png');
 
 // TEMP: placeholder until the art lands. Swap each for require('../../assets/mochi/happy.png') etc.
 const MOCHI_PLACEHOLDER: Record<MochiMood, string> = {
