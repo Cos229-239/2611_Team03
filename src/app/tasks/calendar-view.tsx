@@ -10,9 +10,9 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAppState } from '../moodiBrain/useAppState';
-import { calculateTimingFeel, Task, TimingFeel } from '../dataPoints/moodiData';
-import BottomNav from '../components/BottomNav';
+import { useAppState } from '../../moodiBrain/useAppState';
+import { calculateTimingFeel, Task, TimingFeel } from '../../dataPoints/moodiData';
+import BottomNav from '../../components/BottomNav';
 
 // Color badges for each stress-reduced timing feel option
 const FEEL_COLORS: Record<TimingFeel, { bg: string; text: string }> = {
@@ -375,7 +375,7 @@ export default function CalendarTaskMainScreen() {
 
             <Pressable
               style={styles.addBtn}
-              onPress={() => router.push('../add-task')}
+              onPress={() => router.push('/tasks/add-task')}
             >
               <Text style={styles.addBtnText}>
                 {currentRole === 'child' ? '+ New Mission' : '+ New Task'}
