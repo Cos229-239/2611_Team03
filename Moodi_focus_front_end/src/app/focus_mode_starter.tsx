@@ -21,9 +21,54 @@ export default function Index() {
             Focus Mode is <Text style={styles.off}>OFF</Text> 
         </Text>
 
-      <Pressable onPress={() => router.navigate("/focus_mode")} style={({pressed}) => [styles.Button1, pressed && styles.pressed]}>
+      <Pressable onPress={() => router.navigate("./focus_mode")} style={({pressed}) => [styles.Button1, pressed && styles.pressed]}>
         <Text style={styles.ButtonText}>Turn On Focus Mode</Text> 
       </Pressable>
+
+      <View style={styles.bottomNav}>
+
+        <Pressable
+          style={styles.navItem}
+          onPress={() => router.navigate("../")}
+        >
+          <Text style={styles.navIcon}>⌂</Text>
+          <Text style={styles.navText}>Home</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.navItem}
+          onPress={() => router.navigate("../explore")}
+        >
+          <Text style={styles.navIcon}>◉</Text>
+          <Text style={styles.navText}>Explore</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.navItem}
+          onPress={() => router.navigate("../procrastination")}
+        >
+          <Text style={styles.navIcon}>✓</Text>
+          <Text style={styles.navText}>Moodi</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.navItem}
+          onPress={() => router.navigate("../procrastination/choose-task")}
+        >
+          <Text style={styles.navIcon}>☑</Text>
+          <Text style={styles.navText}>Tasks</Text>
+        </Pressable>
+
+        <Pressable
+          style={styles.navItem}
+          onPress={() => router.navigate("../procrastination/progress")}
+        >
+          <Text style={styles.navIcon}>▥</Text>
+          <Text style={styles.navText}>Progress</Text>
+        </Pressable>
+
+      </View>
+
     </View>
   );
 }
@@ -75,6 +120,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderColor: '#FFD700',
     marginTop: 20,
+    marginBottom: 55,
   },
   pressed: {
     opacity: 0.5
@@ -103,5 +149,37 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 18,
     fontWeight: "bold",
+  },
+    bottomNav: {
+    position: 'absolute',
+    bottom: 20,
+    left: 16,
+    right: 16,
+    backgroundColor: '#2A093F',
+    borderRadius: 24,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderWidth: 1,
+    borderColor: '#A64AE4',
+  },
+
+  navItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+
+  navIcon: {
+    color: '#FFFFFF',
+    fontSize: 22,
+  },
+
+  navText: {
+    color: '#E3CFEA',
+    fontSize: 10,
+    marginTop: 3,
+    textAlign: 'center',
   },
 });
