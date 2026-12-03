@@ -1,13 +1,15 @@
-import React, { useState} from 'react';
+import React, { useState, useRef as useCameraRef } from 'react';
 import {
-View,
-Text,
-StyleSheet,
-Pressable,
-ScrollView,
-Alert,
+    Image as ProgressPhoto,
+    View,
+    Text,
+    StyleSheet,
+    Pressable,
+    ScrollView,
+    Alert,
 } from 'react-native';
 import { router } from 'expo-router';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 
 export default function ProcrastinationScreen() {
 const [steps, setSteps] = useState([
@@ -28,11 +30,48 @@ step.id === id
 );
 };
 
-const scanProgress = () => {
-Alert.alert(
-'Proof of Progress',
-'Next we will connect this button to the before-and-after camera check-in.'
-);
+const cameraRef = useCameraRef<CameraView>(null);
+const [permission, requestPermission] = useCameraPermissions();
+const [photoSlot, setPhotoSlot] = useState<'before' | 'after'| null>(null);
+const [photos, setPhotos] = useState({ before: '', after: '' });
+const [cameraReady, setCameraReady] = useState(false);
+const [photoMessage, setPhotoMessage] = useState('');
+
+const openProgressCamera = async (slot: 'before' | 'after') => {
+    setPhotoMessage('');
+
+    try {
+        const access = permission?.granted ? permission : await requestPermission();
+
+        if (!access?.granted) {
+            setPhotoMessage('Allow camera access to take a progress photo.');
+            return;
+        }
+
+        setCameraReady(false);
+        setPhotoSlot(slot);
+    }   catch {
+        setPhotoMessage('Camera access is unavailable. Try opening Moodi in Edge.');
+    }
+};
+
+const takeProgressPhoto = async () => {
+    if (!photoSlot || !cameraReady || !cameraRef.current) return;
+
+    setCameraReady(false);
+
+    try {
+        const picture = await cameraRef.current.takePictureAsync();
+
+        if (!picture?.uri) throw new Error('No photo captured');
+
+        setPhotos((current) => ({...current, [photoSlot]: picture.uri }));
+        setPhotoSlot(null);
+        setPhotoMessage('');
+    } catch {
+        setPhotoMessage('Could not take photo. Try again.');
+        setCameraReady(true);
+    }
 };
 
 return (
@@ -145,20 +184,71 @@ Progress
 </View>
 </View>
 
+<Text style={styles.scanNote}>Before &amp; After</Text>
+
+<View style={{ flexDirection: 'row', gap: 12 }}>
+{(['before', 'after'] as const).map((slot) => {
+const label = slot === 'before' ? 'Before' : 'After';
+
+return (
+<View key={slot} style={{ flex: 1 }}>
+<Text style={styles.scanNote}>
+{slot === 'before' ? 'Before · Cluttered desk' : 'After · Cleared desk'}
+</Text>
+
+{photos[slot] ? (
+<ProgressPhoto
+source={{ uri: photos[slot] }}
+accessibilityLabel={`${label} photo of the desk`}
+style={{ width: '100%', height: 140, borderRadius: 12 }}
+/>
+) : null}
+
 <Pressable
 style={styles.scanButton}
-onPress={scanProgress}
+disabled={photoSlot !== null}
+onPress={() => openProgressCamera(slot)}
 >
 <Text style={styles.scanButtonText}>
-📷 Scan My Progress
+{photos[slot] ? `Retake ${label} Photo` : `Take ${label} Photo`}
 </Text>
 </Pressable>
-
-<Text style={styles.scanNote}>
-Proof of Progress helps confirm real work before rewards are given.
-</Text>
+</View>
+);
+})}
 </View>
 
+{photoSlot ? (
+<View>
+<CameraView
+ref={cameraRef}
+style={{ width: '100%', height: 260 }}
+onCameraReady={() => setCameraReady(true)}
+onMountError={() => setPhotoMessage('Could not open the camera. Check camera permissions.')}
+/>
+
+<Pressable
+style={styles.scanButton}
+disabled={!cameraReady}
+onPress={takeProgressPhoto}
+>
+<Text style={styles.scanButtonText}>Snap Photo</Text>
+</Pressable>
+
+<Pressable
+style={styles.scanButton}
+onPress={() => {
+setPhotoSlot(null);
+setPhotoMessage('');
+}}
+>
+<Text style={styles.scanButtonText}>Cancel</Text>
+</Pressable>
+</View>
+) : null}
+
+{photoMessage ? <Text style={styles.scanNote}>{photoMessage}</Text> : null}
+</View>
 {/* SMALL STEPS */}
 <View style={styles.sectionCard}>
 <View style={styles.sectionHeadingRow}>
@@ -265,7 +355,7 @@ the more rewards you earn!
 <View style={styles.bottomNav}>
 <Pressable
 style={styles.navItem}
-onPress={() => router.push('/')}
+onPress={() => router.push('/calendar-view')}
 >
 <Text style={styles.navIcon}>⌂</Text>
 <Text style={styles.navText}>Home</Text>
@@ -273,7 +363,7 @@ onPress={() => router.push('/')}
 
 <Pressable
 style={styles.navItem}
-onPress={() => router.push('/explore')}
+onPress={() => router.push('/procrastination')}
 >
 <Text style={styles.navIcon}>◉</Text>
 <Text style={styles.navText}>Explore</Text>

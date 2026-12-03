@@ -356,7 +356,7 @@ export default function CalendarTaskMainScreen() {
 
             <Pressable
               style={styles.addBtn}
-              onPress={() => router.push('/add-task')}
+              onPress={() => router.push('../add-task')}
             >
               <Text style={styles.addBtnText}>
                 {currentRole === 'child' ? '+ New Mission' : '+ New Task'}

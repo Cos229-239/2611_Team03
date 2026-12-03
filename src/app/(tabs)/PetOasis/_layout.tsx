@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { SpotlightProvider } from '../components/tutorial/SpotlightProvider';
+import { SpotlightProvider } from '../../../components/tutorial/SpotlightProvider';
 
 export default function RootLayout() {
   return (
