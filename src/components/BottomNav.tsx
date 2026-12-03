@@ -10,7 +10,7 @@ interface BottomNavProps {
 }
 
 const NAV_ITEMS: { key: NavTab; label: string; icon: string; route: string }[] = [
-  { key: 'home', label: 'Home', icon: '⌂', route: '/calendar-view' },
+  { key: 'home', label: 'Home', icon: '⌂', route: '/tasks/calendar-view' },
   { key: 'explore', label: 'Oasis', icon: '◉', route: '/(tabs)/PetOasis' },
   { key: 'procrastination', label: 'Procrastination', icon: '✓', route: '/procrastination' },
   { key: 'choose-task', label: 'Choose Task', icon: '☑', route: '/procrastination/choose-task' },
