@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppState } from '../moodiBrain/useAppState';
 import { calculateTimingFeel, Task, TimingFeel } from '../dataPoints/moodiData';
+import BottomNav from '../components/BottomNav';
 
 // Color badges for each stress-reduced timing feel option
 const FEEL_COLORS: Record<TimingFeel, { bg: string; text: string }> = {
@@ -380,6 +381,9 @@ export default function CalendarTaskMainScreen() {
             visibleTasks.map(renderTaskCard)
           )}
         </ScrollView>
+
+        {/* Reusable Bottom Navigation Bar */}
+        <BottomNav activeTab="home" />
       </SafeAreaView>
     </LinearGradient>
   );
