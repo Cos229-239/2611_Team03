@@ -22,8 +22,8 @@ export type PetEvent =
 export const STAT_MIN = 0;
 export const STAT_MAX = 100;
 
-// Mochi can get sick but never dies. This is how the app follows the
-// "encourage, don't punish" rule from the product doc.
+// Mochi can get sick but never dies. This is how the app follows
+// "encourage, don't punish".
 export const HEALTH_FLOOR = 20;
 
 export const STARTING_STATS: PetStats = {
@@ -33,7 +33,7 @@ export const STARTING_STATS: PetStats = {
   bond: 39,
 };
 
-// DRAFT NUMBERS. Tune these as a team; they are the whole feel of the game.
+// DRAFT NUMBERS. Interactions with Mochi, tuning together.
 export const EVENT_EFFECTS: Record<PetEvent['type'], Partial<PetStats>> = {
   TASK_COMPLETED: { happiness: +10, health: +2, bond: +1, energy: -3 },
   TASK_OVERDUE: { happiness: -5, health: -5 },

@@ -8,12 +8,12 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
-import { applyEvent, PetStats, STARTING_STATS } from '../../game/stats';
-import { getMochiMood, MochiMood } from '../../game/mood';
-import { StatMeter } from '../../components/hud/StatMeter';
-import { useSpotlight } from '../../components/tutorial/SpotlightProvider';
-import { OASIS_TUTORIAL } from '../../components/tutorial/tutorialSteps';
-import { markTutorialSeen } from '../../lib/onboarding';
+import { applyEvent, PetStats, STARTING_STATS } from '../../../game/stats';
+import { getMochiMood, MochiMood } from '../../../game/mood';
+import { StatMeter } from '../../../components/hud/StatMeter';
+import { useSpotlight } from '../../../components/tutorial/SpotlightProvider';
+import { OASIS_TUTORIAL } from '../../../components/tutorial/tutorialSteps';
+import { markTutorialSeen } from '../../../lib/onboarding';
 
 const BACKDROP = require('../../../assets/images/pet-oasis-backdrop.png');
 
