@@ -1,0 +1,148 @@
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+
+import ImageViewer from '@/components/image-viewer';
+import BottomNav from '@/components/BottomNav';
+
+const PlaceholderImage = require('@/assets/images/mascot-passkey.png');
+
+export default function CreatePasskey() {
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
+        <Text style={styles.subtitle}>Moodi</Text>
+                <View style={styles.divider} />
+        <Text style={styles.title}>Create a Passkey</Text>
+        <Text style={styles.description}>Remove the hassle of logging in every time and create a psskey for easy sign-in
+        </Text>
+        {/* Side-by-Side Passkey Options */}
+        <View style={styles.optionsRow}>
+          {/* Left Column: Face Recognition */}
+          <View style={styles.optionColumn}>
+            <MaterialCommunityIcons
+              name="face-recognition"
+              size={84}
+              color="#FFFFFF"
+              style={styles.icon}
+            />
+            <Pressable
+              style={styles.passkeyButton}
+              onPress={() => alert('Face Recognition pressed!')}
+            >
+              <Text style={styles.buttonText}>Face{'\n'}Recognition</Text>
+            </Pressable>
+          </View>
+
+          {/* Right Column: Fingerprint */}
+          <View style={styles.optionColumn}>
+            <MaterialCommunityIcons
+              name="fingerprint"
+              size={84}
+              color="#FFFFFF"
+              style={styles.icon}
+            />
+            <Pressable
+              style={styles.passkeyButton}
+              onPress={() => alert('Fingerprint pressed!')}
+            >
+              <Text style={styles.buttonText}>Fingerprint</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={styles.imageContainer}>
+          <ImageViewer imgSource={PlaceholderImage} />
+        </View>
+      </ScrollView>
+      <BottomNav />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,                                              //These blocks of code style the differnt elements of the screen such as
+    backgroundColor: '#24003D',                        // how they are aligned, there color, as well as fonst size and font style
+    alignItems: 'center',
+  },
+  scrollView: {
+    width: '100%',
+    flex: 1,
+  },
+  contentWrapper: {                //wraps all elemnts on the screen and styles them to be centered and aligned properly
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: Platform.select({ web: 700, default: 450 }),
+    justifyContent: 'center',
+    alignSelf: 'center',
+    alignItems: 'center',
+    gap: Platform.select({ web:32, default: 0 }),
+    paddingBottom: 24,
+  },
+  imageContainer: {         //styles the image container to be centered and aligned properly
+    flex: Platform.select({ web: undefined, default: 1 }),
+    paddingTop: Platform.select({ web: 40, default: 40 }),
+  },
+  description: {
+    color: '#E0C3FC',
+    fontSize: 16,
+    fontWeight: '600',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 10,
+    marginBottom: 28,
+    paddingHorizontal: 10,
+    lineHeight: 22,
+  },
+  optionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 16,
+    marginBottom: 24,
+  },
+  optionColumn: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  icon: {
+    marginBottom: 16,
+  },
+  passkeyButton: {
+    backgroundColor: '#6A0DAD',
+    borderColor: '#FFD700', // Gold border matching your mockup
+    borderWidth: 2.5,
+    borderRadius: 18,
+    width: '100%',
+    height: 76,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  title: {              //styles the title text on the screen
+    color: '#fff',
+    fontSize: 48,
+    fontWeight: 'bold',
+    marginTop: 10,
+  },
+  subtitle: {        //styles the subtitle text on the screen
+    color: '#fff',
+    fontSize: 30,
+    fontWeight: 'bold',
+    marginTop: 16,
+  },
+  divider: {            //styles the divider to be centered and aligned properly
+    width: '50%',
+    height: 2,
+    backgroundColor: '#6A0DAD',
+  },
+});

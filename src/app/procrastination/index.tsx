@@ -299,7 +299,6 @@ onPress={() => handleCameraButtonPress(button)}
 </View>
 
 </View>
-
 {/* SMALL STEPS */}
 <View style={styles.sectionCard}>
 <View style={styles.sectionHeadingRow}>
@@ -401,7 +400,7 @@ the more rewards you earn!
 <View style={styles.bottomNav}>
 <Pressable
 style={styles.navItem}
-onPress={() => router.push('/')}
+onPress={() => router.push('/tasks/calendar-view')}
 >
 <Text style={styles.navIcon}>⌂</Text>
 <Text style={styles.navText}>Home</Text>
@@ -409,7 +408,7 @@ onPress={() => router.push('/')}
 
 <Pressable
 style={styles.navItem}
-onPress={() => router.push('/calendar-view')}
+onPress={() => router.push('/procrastination')}
 >
 <Text style={styles.navIcon}>◉</Text>
 <Text style={styles.navText}>Explore</Text>

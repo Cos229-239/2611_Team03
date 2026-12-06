@@ -10,8 +10,9 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAppState } from '../moodiBrain/useAppState';
-import { calculateTimingFeel, Task, TimingFeel } from '../dataPoints/moodiData';
+import { useAppState } from '../../moodiBrain/useAppState';
+import { calculateTimingFeel, Task, TimingFeel } from '../../dataPoints/moodiData';
+import BottomNav from '../../components/BottomNav';
 
 // Color badges for each stress-reduced timing feel option
 const FEEL_COLORS: Record<TimingFeel, { bg: string; text: string }> = {
@@ -108,7 +109,7 @@ export default function CalendarTaskMainScreen() {
 
   // Renders an individual task card with treat reward, timing badge, and role-aware actions
   const renderTaskCard = (task: Task) => {
-   const isCompleted = task.progress === 'completed';
+    const isCompleted = task.progress === 'completed';
     const isPending = task.progress === 'pending-review';
     const liveFeel: TimingFeel = isCompleted
       ? 'flexible'
@@ -119,8 +120,6 @@ export default function CalendarTaskMainScreen() {
           task.estimatedMinutes
         );
     const feelStyle = FEEL_COLORS[liveFeel];
-    
-    
 
     return (
       <View
@@ -158,7 +157,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           <Text style={styles.metaText}>
-            Effort {task.effort}/4 
+            Effort {task.effort}/4
             {task.estimatedMinutes ? ` • ~${task.estimatedMinutes}m` : ''}
             {task.targetTime ? ` • ${task.targetTime}` : ''}
           </Text>
@@ -188,14 +187,29 @@ export default function CalendarTaskMainScreen() {
               </View>
             )
           ) : (
-            <Pressable
-              style={styles.completeBtn}
-              onPress={() => completeTask(task.id)}
-            >
-              <Text style={styles.completeBtnText}>
-                {currentRole === 'child' ? 'Complete Mission' : 'Mark Complete'}
-              </Text>
-            </Pressable>
+            <>
+              {/* Lets the user break down a task they're stuck on */}
+              <Pressable
+                style={styles.breakDownBtn}
+                onPress={() =>
+                  router.push({
+                    pathname: '/procrastination/progress',
+                    params: { task: task.title },
+                  })
+                }
+              >
+                <Text style={styles.breakDownBtnText}>Break It Down</Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.completeBtn}
+                onPress={() => completeTask(task.id)}
+              >
+                <Text style={styles.completeBtnText}>
+                  {currentRole === 'child' ? 'Complete Mission' : 'Mark Complete'}
+                </Text>
+              </Pressable>
+            </>
           )}
         </View>
       </View>
@@ -253,15 +267,20 @@ export default function CalendarTaskMainScreen() {
 
           {/* Mochi Pet Status Card & Quick Treat Feeding Action */}
           <View style={styles.mochiCard}>
-            <View style={styles.mochiLeft}>
+            <Pressable
+              style={styles.mochiLeft}
+              onPress={() => router.push('/(tabs)/PetOasis')}
+            >
               <Text style={styles.mochiFace}>(• ‿ •)</Text>
               <View>
-                <Text style={styles.mochiName}>Mochi • {petSync.streakDays}d Streak</Text>
+                <Text style={styles.mochiName}>
+                  Mochi • {petSync.streakDays}d Streak  ›
+                </Text>
                 <Text style={styles.mochiStatsText}>
                   Happy {petStats.happiness}% • Health {petStats.health}% • Energy {petStats.energy}%
                 </Text>
               </View>
-            </View>
+            </Pressable>
 
             <Pressable
               style={[
@@ -356,7 +375,7 @@ export default function CalendarTaskMainScreen() {
 
             <Pressable
               style={styles.addBtn}
-              onPress={() => router.push('/add-task')}
+              onPress={() => router.push('/tasks/add-task')}
             >
               <Text style={styles.addBtnText}>
                 {currentRole === 'child' ? '+ New Mission' : '+ New Task'}
@@ -380,6 +399,9 @@ export default function CalendarTaskMainScreen() {
             visibleTasks.map(renderTaskCard)
           )}
         </ScrollView>
+
+        {/* Reusable Bottom Navigation Bar */}
+        <BottomNav activeTab="home" />
       </SafeAreaView>
     </LinearGradient>
   );
@@ -538,7 +560,16 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 6,
   },
-  actionRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  actionRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  breakDownBtn: {
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(201, 167, 255, 0.35)',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+  },
+  breakDownBtnText: { color: '#E2D9F3', fontWeight: '700', fontSize: 13 },
   completeBtn: {
     backgroundColor: '#10b981',
     paddingVertical: 8,
