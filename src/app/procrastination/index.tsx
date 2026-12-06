@@ -1,4 +1,4 @@
-import React, { useState} from 'react';
+import React, { useRef, useState} from 'react';
 import {
 View,
 Text,
@@ -6,8 +6,10 @@ StyleSheet,
 Pressable,
 ScrollView,
 Alert,
+Image,
 } from 'react-native';
 import { router } from 'expo-router';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 
 export default function ProcrastinationScreen() {
 const [steps, setSteps] = useState([
@@ -15,8 +17,109 @@ const [steps, setSteps] = useState([
 { id: 2, label: 'Put books away', complete: false },
 { id: 3, label: 'Throw trash out', complete: false },
 ]);
+const [selectedCameraButton, setSelectedCameraButton] = useState<string | null>(null);
+const [cameraOpen, setCameraOpen] = useState(false);
+const [cameraReady, setCameraReady] = useState(false);
+const [photoTarget, setPhotoTarget] = useState<'before' | 'after' | null>(null);
+const [beforePhotoUri, setBeforePhotoUri] = useState<string | null>(null);
+const [afterPhotoUri, setAfterPhotoUri] = useState<string | null>(null);
+const cameraRef = useRef<CameraView>(null);
+const [permission, requestPermission] = useCameraPermissions();
 
 const completedCount = steps.filter((step) => step.complete).length;
+const totalCount = steps.length;
+const progressPercent =
+totalCount === 0 ? 0 : (completedCount / totalCount) * 100;
+
+const cameraButtons = [
+'Take Before Photo',
+'Take After Photo',
+'Snap Photo',
+'Cancel',
+];
+
+const handleCameraButtonPress = async (button: string) => {
+setSelectedCameraButton(button);
+
+if (button === 'Cancel') {
+setSelectedCameraButton(null);
+setCameraOpen(false);
+setCameraReady(false);
+setPhotoTarget(null);
+return;
+}
+
+if (button === 'Take Before Photo' || button === 'Take After Photo') {
+const target = button === 'Take Before Photo' ? 'before' : 'after';
+setPhotoTarget(target);
+
+if (!permission?.granted) {
+try {
+const result = await requestPermission();
+if (!result.granted) {
+Alert.alert(
+'Camera permission needed',
+'Allow camera access to take a progress photo.'
+);
+return;
+}
+} catch (error) {
+Alert.alert(
+'Camera permission error',
+error instanceof Error ? error.message : 'Please try again.'
+);
+return;
+}
+}
+
+if (!cameraOpen) {
+setCameraReady(false);
+}
+setCameraOpen(true);
+return;
+}
+
+if (!cameraOpen || photoTarget === null) {
+Alert.alert(
+'Choose a photo first',
+'Select Take Before Photo or Take After Photo before snapping.'
+);
+return;
+}
+
+if (!cameraReady) {
+Alert.alert('Camera is starting', 'Wait for the camera preview, then try again.');
+return;
+}
+
+try {
+const camera = cameraRef.current;
+if (!camera) {
+Alert.alert('Camera unavailable', 'Close the camera and try again.');
+return;
+}
+
+const photo = await camera.takePictureAsync();
+if (!photo) {
+Alert.alert('Photo not captured', 'Please try taking the photo again.');
+return;
+}
+
+if (photoTarget === 'before') {
+setBeforePhotoUri(photo.uri);
+} else {
+setAfterPhotoUri(photo.uri);
+}
+setCameraOpen(false);
+setCameraReady(false);
+setPhotoTarget(null);
+} catch (error) {
+Alert.alert(
+'Unable to take photo',
+error instanceof Error ? error.message : 'Please try again.'
+);
+}
+};
 
 const toggleStep = (id: number) => {
 setSteps((currentSteps) =>
@@ -25,13 +128,6 @@ step.id === id
 ? { ...step, complete: !step.complete }
 : step
 )
-);
-};
-
-const scanProgress = () => {
-Alert.alert(
-'Proof of Progress',
-'Next we will connect this button to the before-and-after camera check-in.'
 );
 };
 
@@ -117,13 +213,40 @@ Show your real progress to earn rewards.
 </View>
 </View>
 
+{cameraOpen && photoTarget ? (
+<View style={styles.cameraPreviewContainer}>
+<CameraView
+ref={cameraRef}
+style={styles.cameraPreview}
+facing="back"
+onCameraReady={() => setCameraReady(true)}
+onMountError={(error) => {
+setCameraOpen(false);
+setCameraReady(false);
+setPhotoTarget(null);
+Alert.alert('Camera unavailable', error.message);
+}}
+/>
+<Text style={styles.cameraPreviewText}>
+Taking {photoTarget} photo
+</Text>
+</View>
+) : (
 <View style={styles.photoRow}>
 <View style={styles.photoBox}>
 <Text style={styles.photoLabel}>Before</Text>
 
+{beforePhotoUri ? (
+<Image
+source={{ uri: beforePhotoUri }}
+style={styles.photoPreviewImage}
+resizeMode="cover"
+/>
+) : (
 <Text style={styles.photoEmoji}>
 📚📝🗑️
 </Text>
+)}
 
 <Text style={styles.photoDescription}>
 Cluttered
@@ -135,28 +258,46 @@ Cluttered
 <View style={styles.photoBox}>
 <Text style={styles.photoLabel}>After</Text>
 
+{afterPhotoUri ? (
+<Image
+source={{ uri: afterPhotoUri }}
+style={styles.photoPreviewImage}
+resizeMode="cover"
+/>
+) : (
 <Text style={styles.photoEmoji}>
 ✨📚✨
 </Text>
+)}
 
 <Text style={styles.photoDescription}>
 Progress
 </Text>
 </View>
 </View>
+)}
 
+<View style={styles.cameraButtonRow}>
+{cameraButtons.map((button) => {
+const isSelected = selectedCameraButton === button;
+
+return (
 <Pressable
-style={styles.scanButton}
-onPress={scanProgress}
+key={button}
+style={[
+styles.cameraButton,
+isSelected && styles.cameraButtonSelected,
+]}
+onPress={() => handleCameraButtonPress(button)}
 >
-<Text style={styles.scanButtonText}>
-📷 Scan My Progress
+<Text style={styles.cameraButtonText}>
+{isSelected ? `✓ ${button}` : button}
 </Text>
 </Pressable>
+);
+})}
+</View>
 
-<Text style={styles.scanNote}>
-Proof of Progress helps confirm real work before rewards are given.
-</Text>
 </View>
 
 {/* SMALL STEPS */}
@@ -208,7 +349,7 @@ Break It Down →
 </Text>
 
 <Text style={styles.rewardCount}>
-{completedCount}/5
+{completedCount}/{totalCount}
 </Text>
 </View>
 
@@ -216,12 +357,7 @@ Break It Down →
 <View
 style={[
 styles.rewardFill,
-{
-width: `${Math.min(
-completedCount * 20,
-100
-)}%`,
-},
+{ width: `${progressPercent}%` },
 ]}
 />
 </View>
@@ -273,7 +409,7 @@ onPress={() => router.push('/')}
 
 <Pressable
 style={styles.navItem}
-onPress={() => router.push('/explore')}
+onPress={() => router.push('/calendar-view')}
 >
 <Text style={styles.navIcon}>◉</Text>
 <Text style={styles.navText}>Explore</Text>
@@ -331,8 +467,8 @@ width: 44,
 height: 44,
 borderRadius: 22,
 backgroundColor: '#5E168D',
-borderWidth: 1,
-borderColor: '#DB8BFF',
+borderWidth: 2,
+borderColor: '#FFD700',
 alignItems: 'center',
 justifyContent: 'center',
 },
@@ -414,8 +550,8 @@ flexDirection: 'row',
 justifyContent: 'space-between',
 alignItems: 'center',
 marginBottom: 12,
-borderWidth: 1,
-borderColor: '#D9A3FF',
+borderWidth: 2,
+borderColor: '#FFD700',
 },
 
 smallLabel: {
@@ -504,6 +640,13 @@ justifyContent: 'center',
 padding: 10,
 },
 
+photoPreviewImage: {
+width: '100%',
+height: 68,
+borderRadius: 10,
+marginVertical: 7,
+},
+
 photoLabel: {
 backgroundColor: '#D789F4',
 color: '#38114D',
@@ -531,25 +674,56 @@ fontSize: 31,
 fontWeight: 'bold',
 },
 
-scanButton: {
-backgroundColor: '#FFD33D',
-borderRadius: 20,
-paddingVertical: 14,
-marginTop: 15,
-alignItems: 'center',
+cameraPreviewContainer: {
+width: '100%',
+height: 240,
+marginTop: 4,
+marginBottom: 10,
 },
 
-scanButtonText: {
-color: '#44135D',
-fontSize: 18,
+cameraPreview: {
+flex: 1,
+borderRadius: 18,
+overflow: 'hidden',
+},
+
+cameraPreviewText: {
+color: '#FFFFFF',
+fontSize: 14,
 fontWeight: 'bold',
+textAlign: 'center',
+marginTop: 8,
 },
 
-scanNote: {
-color: '#EADCF2',
-fontSize: 12,
+cameraButtonRow: {
+flexDirection: 'row',
+flexWrap: 'wrap',
+justifyContent: 'space-between',
+marginTop: 14,
+},
+
+cameraButton: {
+width: '48%',
+backgroundColor: '#D8B4FE',
+borderColor: '#FFD700',
+borderWidth: 2,
+borderRadius: 16,
+paddingVertical: 12,
+paddingHorizontal: 8,
+marginBottom: 8,
+alignItems: 'center',
+justifyContent: 'center',
+},
+
+cameraButtonSelected: {
+backgroundColor: '#FFD700',
+},
+
+cameraButtonText: {
+color: '#321143',
+fontSize: 14,
+fontWeight: 'bold',
 textAlign: 'center',
-marginTop: 9,
 },
 
 stepButton: {
@@ -560,6 +734,8 @@ paddingHorizontal: 14,
 marginBottom: 10,
 flexDirection: 'row',
 alignItems: 'center',
+borderWidth: 2,
+borderColor: '#FFD700',
 },
 
 stepComplete: {
@@ -583,8 +759,8 @@ borderRadius: 17,
 paddingVertical: 13,
 alignItems: 'center',
 marginTop: 4,
-borderWidth: 1,
-borderColor: '#FFD33D',
+borderWidth: 2,
+borderColor: '#FFD700',
 },
 
 breakDownText: {
@@ -706,6 +882,11 @@ justifyContent: 'space-around',
 navItem: {
 flex: 1,
 alignItems: 'center',
+borderWidth: 2,
+borderColor: '#FFD700',
+borderRadius: 15,
+paddingVertical: 6,
+marginHorizontal: 1,
 },
 
 navIcon: {
@@ -724,6 +905,8 @@ activeNav: {
 flex: 1.35,
 backgroundColor: '#A935DD',
 borderRadius: 20,
+borderWidth: 2,
+borderColor: '#FFD700',
 paddingVertical: 9,
 alignItems: 'center',
 },
