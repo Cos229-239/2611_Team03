@@ -12,7 +12,7 @@ import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { MOODI_THEME } from '../../theme/moodiTheme';
 import BottomNav from '@/components/BottomNav';
-
+import { LinearGradient } from 'expo-linear-gradient';
 export default function ProcrastinationScreen() {
 const [steps, setSteps] = useState([
 { id: 1, label: 'Clear 3 items', complete: true },
@@ -134,6 +134,10 @@ step.id === id
 };
 
 return (
+    <LinearGradient
+        colors={MOODI_THEME.colors.bgGradient}
+        style={{ flex: 1 }}  
+    >
 <ScrollView
 contentContainerStyle={styles.page}
 showsVerticalScrollIndicator={false}
@@ -399,58 +403,16 @@ the more rewards you earn!
 </View>
 
 {/* PHONE NAVIGATION */}
-<View style={styles.bottomNav}>
-<Pressable
-style={styles.navItem}
-onPress={() => router.push('/tasks/calendar-view')}
->
-<Text style={styles.navIcon}>⌂</Text>
-<Text style={styles.navText}>Home</Text>
-</Pressable>
-
-<Pressable
-style={styles.navItem}
-onPress={() => router.push('/procrastination')}
->
-<Text style={styles.navIcon}>◉</Text>
-<Text style={styles.navText}>Explore</Text>
-</Pressable>
-
-<View style={styles.activeNav}>
-<Text style={styles.activeNavIcon}>✓</Text>
-<Text style={styles.activeNavText}>
-Procrastination
-</Text>
-</View>
-
-<Pressable
-style={styles.navItem}
-onPress={() =>
-router.push('/procrastination/choose-task')
-}
->
-<Text style={styles.navIcon}>☑</Text>
-<Text style={styles.navText}>Choose Task</Text>
-</Pressable>
-
-<Pressable
-style={styles.navItem}
-onPress={() =>
-router.push('/procrastination/progress')
-}
->
-<Text style={styles.navIcon}>▥</Text>
-<Text style={styles.navText}>Progress</Text>
-</Pressable>
-</View>
+<BottomNav activeTab="procrastination" />
 </ScrollView>
+</LinearGradient>
 );
 }
 
 const styles = StyleSheet.create({
 page: {
 flexGrow: 1,
-backgroundColor: '#24003D',
+backgroundColor: 'transparent',
 paddingHorizontal: 16,
 paddingTop: 18,
 paddingBottom: 25,
