@@ -1,34 +1,63 @@
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
+import BottomNav from '@/components/BottomNav';
 
 const PlaceholderImage = require('@/assets/images/mascot-passkey.png');
 
 export default function CreatePasskey() {
   return (
-    <SafeAreaView style={styles.container}>{/* This block creates a SafeAreaView too keep the content of the screen within a safe */}
-      <View style={styles.contentWrapper}>{/* boundary keeping it from overlapping with other elements like the satus bar or the */}
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
         <Text style={styles.subtitle}>Moodi</Text>
                 <View style={styles.divider} />
-        <Text style={styles.title}>Create a Passkey</Text>{/*notch on some devices, it also display the differnt elements such as*/}
-        <View style={styles.imageContainer}>{/*text and images on the screen an the order of how they appear on*/}
-          <ImageViewer imgSource={PlaceholderImage} />{/* screen is based on how there ordered inside the SafeAreaView */}
+        <Text style={styles.title}>Create a Passkey</Text>
+        <Text style={styles.description}>Remove the hassle of logging in every time and create a psskey for easy sign-in
+        </Text>
+        {/* Side-by-Side Passkey Options */}
+        <View style={styles.optionsRow}>
+          {/* Left Column: Face Recognition */}
+          <View style={styles.optionColumn}>
+            <MaterialCommunityIcons
+              name="face-recognition"
+              size={84}
+              color="#FFFFFF"
+              style={styles.icon}
+            />
+            <Pressable
+              style={styles.passkeyButton}
+              onPress={() => alert('Face Recognition pressed!')}
+            >
+              <Text style={styles.buttonText}>Face{'\n'}Recognition</Text>
+            </Pressable>
+          </View>
+
+          {/* Right Column: Fingerprint */}
+          <View style={styles.optionColumn}>
+            <MaterialCommunityIcons
+              name="fingerprint"
+              size={84}
+              color="#FFFFFF"
+              style={styles.icon}
+            />
+            <Pressable
+              style={styles.passkeyButton}
+              onPress={() => alert('Fingerprint pressed!')}
+            >
+              <Text style={styles.buttonText}>Fingerprint</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={styles.footerContainer}>
-          <Button
-            theme="primary"
-            label="Face ID"
-            onPress={() => alert('Face ID button pressed!')} 
-          />
-          <Button
-            theme="primary"
-            label="Fingerprint"
-            onPress={() => alert('Fingerprint button pressed!')} 
-          />
+        <View style={styles.imageContainer}>
+          <ImageViewer imgSource={PlaceholderImage} />
         </View>
-      </View>
+      </ScrollView>
+      <BottomNav />
     </SafeAreaView>
   );
 }
@@ -36,33 +65,77 @@ export default function CreatePasskey() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,                                              //These blocks of code style the differnt elements of the screen such as
-    backgroundColor: '#30205d',                        // how they are aligned, there color, as well as fonst size and font style
+    backgroundColor: '#24003D',                        // how they are aligned, there color, as well as fonst size and font style
     alignItems: 'center',
   },
-  contentWrapper: {
-    flex: Platform.select({ web: undefined, default: 1 }),
+  scrollView: {
+    width: '100%',
+    flex: 1,
+  },
+  contentWrapper: {                //wraps all elemnts on the screen and styles them to be centered and aligned properly
+    flexGrow: 1,
     width: '100%',
     maxWidth: Platform.select({ web: 700, default: 450 }),
     justifyContent: 'center',
+    alignSelf: 'center',
     alignItems: 'center',
     gap: Platform.select({ web:32, default: 0 }),
+    paddingBottom: 24,
   },
-  imageContainer: {
+  imageContainer: {         //styles the image container to be centered and aligned properly
     flex: Platform.select({ web: undefined, default: 1 }),
-    paddingTop: Platform.select({ web: 96, default: 40 }),
+    paddingTop: Platform.select({ web: 40, default: 40 }),
   },
-  footerContainer: {
-    flex: Platform.select({ web: undefined, default: 1 / 3 }),
+  description: {
+    color: '#E0C3FC',
+    fontSize: 16,
+    fontWeight: '600',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 10,
+    marginBottom: 28,
+    paddingHorizontal: 10,
+    lineHeight: 22,
+  },
+  optionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 16,
+    marginBottom: 24,
+  },
+  optionColumn: {
+    flex: 1,
     alignItems: 'center',
   },
-  title: {
-    color: '#D994F3',
+  icon: {
+    marginBottom: 16,
+  },
+  passkeyButton: {
+    backgroundColor: '#6A0DAD',
+    borderColor: '#FFD700', // Gold border matching your mockup
+    borderWidth: 2.5,
+    borderRadius: 18,
+    width: '100%',
+    height: 76,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  title: {              //styles the title text on the screen
+    color: '#fff',
     fontSize: 48,
     fontWeight: 'bold',
     marginTop: 10,
   },
-  subtitle: {
-    color: '#D994F3',
+  subtitle: {        //styles the subtitle text on the screen
+    color: '#fff',
     fontSize: 30,
     fontWeight: 'bold',
     marginTop: 16,

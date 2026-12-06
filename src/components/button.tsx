@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 8,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: '#FFD700',
   },
   primaryButton: {

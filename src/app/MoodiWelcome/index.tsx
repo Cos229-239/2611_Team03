@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
 import ImageViewer from '@/components/image-viewer'; // this lin allows the app to use the image viewer component created in the image-viewer file that makes the images work
+import BottomNav from '@/components/BottomNav'; // this line allows the app to use the bottom nav component created in the BottomNav file that makes the bottom navigation work
 
 const PlaceholderImage = require('@/assets/images/mascot-hello.png');
 
@@ -24,6 +25,7 @@ export default function Index() {
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
       </View>
+      <BottomNav />
     </SafeAreaView>
   );
 }
@@ -31,7 +33,7 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,                                              //These blocks of code style the differnt elements of the screen such as
-    backgroundColor: '#30205d',                        // how they are aligned, there color, as well as fonst size and font style
+    backgroundColor: '#24003D',                        // how they are aligned, there color, as well as fonst size and font style
     alignItems: 'center',
   },
   contentWrapper: {
@@ -51,13 +53,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    color: '#D994F3',
+    color: '#fff',
     fontSize: 32,
     fontWeight: 'bold',
     marginTop: 10,
   },
   subtitle: {
-    color: '#D994F3',
+    color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
     fontStyle: 'italic',

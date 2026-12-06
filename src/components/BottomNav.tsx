@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 type NavTab = 'home' | 'explore' | 'procrastination' | 'choose-task' | 'progress';
 
 interface BottomNavProps {
-  activeTab: NavTab;
+  activeTab?: NavTab;
 }
 
 const NAV_ITEMS: { key: NavTab; label: string; icon: string; route: string }[] = [
@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
+    width: '100%',
   },
   navItem: {
     flex: 1,

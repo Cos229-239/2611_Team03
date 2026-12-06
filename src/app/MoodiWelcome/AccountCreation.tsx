@@ -1,10 +1,11 @@
-import { Alert, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
 
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
+import BottomNav from '@/components/BottomNav';
 
 const PlaceholderImage = require('@/assets/images/mascot-account.png');
 
@@ -24,11 +25,14 @@ export default function AccountCreation() {
     router.replace('/MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
   }
   return (
-    <SafeAreaView style={styles.container}>{/* This block creates a SafeAreaView too keep the content of the screen within a safe */}
-      <View style={styles.contentWrapper}>{/* boundary keeping it from overlapping with other elements like the satus bar or the */}
-        <Text style={styles.subtitle}>Moodi</Text>{/*notch on some devices, it also display the differnt elements such as*/}
-        <View style={styles.divider} />{/*text and images on the screen an the order of how they appear on*/}
-        <Text style={styles.title}>Create Your Account</Text>{/* screen is based on how there ordered inside the SafeAreaView */}
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
+        <Text style={styles.subtitle}>Moodi</Text>
+        <View style={styles.divider} />
+        <Text style={styles.title}>Create Your Account</Text>
 
       <View style={styles.cardContainer}>
         <View style={styles.imageContainer}> 
@@ -57,7 +61,8 @@ export default function AccountCreation() {
             onPress={handleCreateAccount} 
           />
         </View>
-      </View>
+      </ScrollView>
+      <BottomNav />
     </SafeAreaView>
   );
 }
@@ -65,7 +70,7 @@ export default function AccountCreation() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#30205d',
+    backgroundColor: '#24003D',
     alignItems: 'center', // Centers the content horizontally
   },
   headerContainer: {
@@ -75,23 +80,29 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
   },
   title: {               //styles the title text on the screen
-    color: '#D994F3',     
-    fontSize: 48,         // Increase or decrease this number to adjust text size
+    color: '#fff',     
+    fontSize: 40,         // Increase or decrease this number to adjust text size
     fontWeight: 'bold',
   },
   subtitle: {                  //styles the subtitle text on the screen
-    color: '#D994F3',
+    color: '#fff',
     fontSize: 30,
     fontWeight: 'bold',
     marginTop: 16,
   },
+  scrollView: {
+    width: '100%',
+    flex: 1,
+  },
   contentWrapper: {         //wraps all elemnts on the screen and styles them to be centered and aligned properly
-    flex: Platform.select({ web: undefined, default: 1 }),
+    flexGrow: 1,
     width: '100%',
     maxWidth: Platform.select({ web: 700, default: 450 }),
+    alignSelf: 'center',
     justifyContent: 'center',
     alignItems: 'center',
     gap: Platform.select({ web:32, default: 0 }),
+    paddingBottom: 24,
   },
   imageContainer: {      //styles the image container to be centered and aligned properly
     width: '100%',
@@ -102,7 +113,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {        //styles the form container to be centered and aligned properly
     width: '100%',
-    paddingHorizontal: 24,
+    paddingHorizontal: 2,
     alignItems: 'center',
   },
   input: {                  //styles the input fields to be centered and aligned properly
@@ -119,9 +130,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cardContainer: {      //styles the card container to be centered and aligned properly
-    backgroundColor: '#6A0DAD',
+    backgroundColor: '#5F2185',
     borderRadius: 16,
-    paddingVertical: 24,
     paddingHorizontal: 16,
     width: '65%',
     alignItems: 'center',
