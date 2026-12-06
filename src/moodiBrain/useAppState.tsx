@@ -14,6 +14,27 @@ import {
   applyEvent,
 } from './stats';
 
+export interface BreakdownStep {
+  id: string;
+  label: string;
+  description: string;
+  icon: string;
+  complete: boolean;
+}
+
+export interface BreakdownProgress {
+  taskName: string;
+  categoryName: string;
+  steps: BreakdownStep[];
+  progressPercent: number;
+  beforePhotoUri: string | null;
+  afterPhotoUri: string | null;
+  earnedRewardPoints: number;
+  taskCompleted: boolean;
+  completionDate: string | null;
+  linkedTaskId: string | null;
+}
+
 // Maps each 1-4 effort level to the exact number of treats a user earns
 const EFFORT_TO_TREATS: Record<TaskEffort, number> = {
   1: 1, // small effort = 1 treat
@@ -87,10 +108,21 @@ interface AppState {
   selectedDate: string;         // 'YYYY-MM-DD' date currently highlighted on the calendar
   petSync: PetRewardSync;       // Shared treat wallet, streak count, and mood sync for Mochi
   petStats: PetStats;           // Detailed 0-100 health, happiness, energy, and bond stats
+  breakdownProgress: Record<string, BreakdownProgress>;
+  activeBreakdownSessionId: string | null;
 
   // Actions that UI screens can trigger
   setCurrentRole: (role: FamilyRole) => void;
   setSelectedDate: (date: string) => void;
+  saveBreakdownProgress: (
+    sessionId: string,
+    progress: BreakdownProgress
+  ) => void;
+  completeBreakdownSession: (
+    sessionId: string,
+    taskId: string,
+    completionDate: string
+  ) => boolean;
   addTask: (newTask: {
     title: string;
     description?: string;
@@ -111,6 +143,49 @@ interface AppState {
   triggerPetEvent: (event: PetEvent) => void;
 }
 
+type CompletionState = Pick<AppState, 'tasks' | 'petStats' | 'petSync'>;
+
+function getTaskCompletionUpdate(
+  state: CompletionState,
+  taskId: string
+): Partial<CompletionState> | null {
+  const target = state.tasks.find((task) => task.id === taskId);
+  if (
+    !target ||
+    target.progress === 'completed' ||
+    target.progress === 'pending-review'
+  ) {
+    return null;
+  }
+
+  if (target.requiresReview) {
+    return {
+      tasks: state.tasks.map((task) =>
+        task.id === taskId
+          ? { ...task, progress: 'pending-review' }
+          : task
+      ),
+    };
+  }
+
+  const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' });
+  return {
+    tasks: state.tasks.map((task) =>
+      task.id === taskId ? { ...task, progress: 'completed' } : task
+    ),
+    petStats: nextStats,
+    petSync: {
+      ...state.petSync,
+      treatsBalance: state.petSync.treatsBalance + target.treatReward,
+      happinessLevel: nextStats.happiness,
+      streakDays: state.petSync.isStreakActive
+        ? state.petSync.streakDays
+        : state.petSync.streakDays + 1,
+      isStreakActive: true,
+    },
+  };
+}
+
 export const useAppState = create<AppState>((set) => ({
   // Default initial state when the app opens
   currentRole: 'child',
@@ -123,12 +198,75 @@ export const useAppState = create<AppState>((set) => ({
     isStreakActive: true,
   },
   petStats: { ...STARTING_STATS },
+  breakdownProgress: {},
+  activeBreakdownSessionId: null,
 
   // Switches between Child Mission Board and Parent Planner/Review mode
   setCurrentRole: (role) => set({ currentRole: role }),
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
+
+  saveBreakdownProgress: (sessionId, progress) =>
+    set((state) => {
+      if (state.breakdownProgress[sessionId]?.taskCompleted) {
+        return { activeBreakdownSessionId: sessionId };
+      }
+
+      return {
+        breakdownProgress: {
+          ...state.breakdownProgress,
+          [sessionId]: progress,
+        },
+        activeBreakdownSessionId: sessionId,
+      };
+    }),
+
+  completeBreakdownSession: (sessionId, taskId, completionDate) => {
+    let completed = false;
+
+    set((state) => {
+      const session = state.breakdownProgress[sessionId];
+      const target = state.tasks.find((task) => task.id === taskId);
+      if (
+        !session ||
+        session.taskCompleted ||
+        !session.afterPhotoUri ||
+        session.steps.length === 0 ||
+        session.steps.some((step) => !step.complete) ||
+        !target ||
+        target.requiresReview ||
+        target.progress === 'completed' ||
+        target.progress === 'pending-review'
+      ) {
+        return state;
+      }
+
+      const taskUpdate = getTaskCompletionUpdate(state, taskId);
+      if (!taskUpdate) {
+        return state;
+      }
+
+      completed = true;
+      return {
+        ...taskUpdate,
+        breakdownProgress: {
+          ...state.breakdownProgress,
+          [sessionId]: {
+            ...session,
+            progressPercent: 100,
+            earnedRewardPoints: target.treatReward,
+            taskCompleted: true,
+            completionDate,
+            linkedTaskId: taskId,
+          },
+        },
+        activeBreakdownSessionId: sessionId,
+      };
+    });
+
+    return completed;
+  },
 
   // Creates a new task, calculates its treat reward from effort, and adds it to the list
   addTask: (newTask) =>
@@ -152,39 +290,7 @@ export const useAppState = create<AppState>((set) => ({
 
   // Marks a task complete (or holds it in 'pending-review' if a parent needs to check it first)
   completeTask: (taskId) =>
-    set((state) => {
-      const target = state.tasks.find((t) => t.id === taskId);
-      if (!target || target.progress === 'completed' || target.progress === 'pending-review') {
-        return state;
-      }
-
-      // Hold treat payout until approveTask() is triggered by a parent
-      if (target.requiresReview) {
-        return {
-          tasks: state.tasks.map((t) =>
-            t.id === taskId ? { ...t, progress: 'pending-review' } : t
-          ),
-        };
-      }
-
-      // Immediately award treats and boost Mochi's stats
-      const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' });
-      return {
-        tasks: state.tasks.map((t) =>
-          t.id === taskId ? { ...t, progress: 'completed' } : t
-        ),
-        petStats: nextStats,
-        petSync: {
-          ...state.petSync,
-          treatsBalance: state.petSync.treatsBalance + target.treatReward,
-          happinessLevel: nextStats.happiness,
-          streakDays: state.petSync.isStreakActive
-            ? state.petSync.streakDays
-            : state.petSync.streakDays + 1,
-          isStreakActive: true,
-        },
-      };
-    }),
+    set((state) => getTaskCompletionUpdate(state, taskId) ?? state),
 
   // Parent action that approves a 'pending-review' task and releases the earned treats
   approveTask: (taskId) =>
