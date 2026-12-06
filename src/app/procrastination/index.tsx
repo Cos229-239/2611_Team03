@@ -10,6 +10,8 @@ Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { MOODI_THEME } from '../../theme/moodiTheme';
+import BottomNav from '@/components/BottomNav';
 
 export default function ProcrastinationScreen() {
 const [steps, setSteps] = useState([
