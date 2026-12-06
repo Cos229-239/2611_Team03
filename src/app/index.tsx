@@ -1,17 +1,6 @@
-import { Text, View, StyleSheet } from "react-native";
+﻿// DO NOT DELETE** Root entry point so opening the app automatically redirects to the MoodiWelcome screen
+import { Redirect } from 'expo-router';
 
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text>Moodi</Text>
-    </View>
-  );
+  return <Redirect href="/MoodiWelcome" />;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

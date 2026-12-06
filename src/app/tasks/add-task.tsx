@@ -1,0 +1,343 @@
+// React Native Imports and color, navigation, and shared app state
+import React, { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {router } from 'expo-router';
+import { useAppState } from '../../moodiBrain/useAppState';
+import { TaskEffort, TimingFeel } from '../../dataPoints/moodiData';
+import BottomNav from '../../components/BottomNav';
+
+// Sets how many treats ochi gets based on how hard the task is
+const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
+  { level: 1, label: 'Low Effort', treats: 1 },
+  { level: 2, label: 'Medium Effort', treats: 2 },
+  { level: 3, label: 'High Effort', treats: 4 },
+  { level: 4, label: 'Max Effort', treats: 6 },
+];
+
+// LOW-STRESS timing choices instead of strict deadlines for users focused on anxiety managment and stress reduction
+const FEEL_OPTIONS: { value: TimingFeel; label: string }[] = [
+  { value: 'flexible', label: 'Flexible' },
+  { value: 'on-time', label: 'On Time' },
+  { value: 'getting-tight!', label: 'Getting Tight!' },
+  { value: 'oops!', label: 'Oops!' },
+];
+
+// Add task screen and keeps track of user input
+export default function AddTaskScreen() {
+  //pull active user role, date that user selected, and save function from zustand store
+  const { currentRole, selectedDate, addTask } = useAppState();
+
+  //Track the form inputs as user tpyues or taps options
+  const [title, setTitle] = useState('');
+  const [description, setDescription] =useState('');
+  const [targetTime, setTargetTime] = useState('');
+  const [effort, setEffort] = useState<TaskEffort>(1);
+  const [timingFeel, setTimingFeel] = useState<TimingFeel>('flexible');
+  const [requiresReview, setRequiresReview] = useState(currentRole === 'parent');
+  const [errorMsg, setErrorMsg] = useState('');
+
+//Makes sure user types a title, saves the new task to the store and goes back to the previous screen
+const handleSaveTask = () => {
+  if (!title.trim()) {
+    setErrorMsg('Please enter a title for your task.');
+    return;
+  }
+  addTask({
+    title,
+    description,
+    assignedTo: 'kid-1', // This should be set to the appropriate user ID or name
+    createdBy: currentRole,
+    targetDate: selectedDate,
+    targetTime,
+    timingFeel,
+    effort,
+    requiresReview,
+  });
+router.back();
+};
+
+// Dark purple screen, top header, and task ttile box styling
+return (
+  <LinearGradient colors={['#120726', '#1A0B3D']} style={styles.gradient}>
+  {/*Keeps content away from phone notches and slides up when keyboard opens*/}
+  <SafeAreaView style={styles.safeArea}>
+    <KeyboardAvoidingView
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    style={styles.flex}
+    >
+    {/* Top header with the screen title and Cancel button */}
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>
+              {currentRole === 'parent' ? 'Assign Family Task' : 'New Mochi Mission'}
+            </Text>
+            <Pressable onPress={() => router.back()} style={styles.closeBtn}>
+              <Text style={styles.closeBtnText}>Cancel</Text>
+            </Pressable>
+          </View>
+          {/* Scrollable form fields */}
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Task title input and validation warning */}
+            <Text style={styles.label}>
+              {currentRole === 'parent' ? 'Task Title' : 'Mission Name'}
+            </Text>
+            <TextInput
+              style={styles.input}
+              placeholder={
+                currentRole === 'parent'
+                  ? 'e.g., Clean bedroom'
+                  : 'e.g., Defeat the laundry monster'
+              }
+              placeholderTextColor="rgba(226, 217, 243, 0.45)"
+              value={title}
+              onChangeText={(text) => {
+                setTitle(text);
+                if (errorMsg) setErrorMsg('');
+              }}
+            />
+            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+            {/* Optional notes or extra details for the task */}
+            <Text style={styles.label}>Notes (Optional)</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="Add any extra details or steps..."
+              placeholderTextColor="rgba(226, 217, 243, 0.45)"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+            />
+
+            {/* Optional target time input */}
+            <Text style={styles.label}>Target Time (Optional)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., 4:30 PM"
+              placeholderTextColor="rgba(226, 217, 243, 0.45)"
+              value={targetTime}
+              onChangeText={setTargetTime}
+            />
+            {/* Effort level pills showing how many treats Mochi earns */}
+            <Text style={styles.label}>Effort & Treat Reward</Text>
+            <View style={styles.optionGrid}>
+              {EFFORT_OPTIONS.map((item) => {
+                const selected = effort === item.level;
+                return (
+                  <Pressable
+                    key={item.level}
+                    onPress={() => setEffort(item.level)}
+                    style={[styles.optionCard, selected && styles.optionCardSelected]}
+                  >
+                    <Text style={[styles.optionTitle, selected && styles.optionTitleSelected]}>
+                      {item.label}
+                    </Text>
+                    <Text style={styles.optionSub}>
+                      +{item.treats} {item.treats === 1 ? 'treat' : 'treats'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Low-stress timing feel pills */}
+            <Text style={styles.label}>Timing Feel</Text>
+            <View style={styles.optionGrid}>
+              {FEEL_OPTIONS.map((item) => {
+                const selected = timingFeel === item.value;
+                return (
+                  <Pressable
+                    key={item.value}
+                    onPress={() => setTimingFeel(item.value)}
+                    style={[styles.optionCard, selected && styles.optionCardSelected]}
+                  >
+                    <Text style={[styles.optionTitle, selected && styles.optionTitleSelected]}>
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+
+            </View>
+            {/* Parent approval toggle when assigning or reviewing tasks */}
+            {currentRole === 'parent' ? (
+              <View style={styles.switchRow}>
+                <View style={styles.switchTextWrap}>
+                  <Text style={styles.switchTitle}>Require Parent Approval</Text>
+                  <Text style={styles.switchSub}>
+                    Review before Mochi treats are awarded
+                  </Text>
+                </View>
+                <Switch
+                  value={requiresReview}
+                  onValueChange={setRequiresReview}
+                  trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#8B5CF6' }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+            ) : null}
+
+            {/* Save task button */}
+            <Pressable onPress={handleSaveTask} style={styles.saveBtn}>
+              <Text style={styles.saveBtnText}>
+                {currentRole === 'parent' ? 'Assign Task' : 'Launch Mission'}
+              </Text>
+            </Pressable>
+          </ScrollView>
+          </KeyboardAvoidingView>
+
+          {/* Reusable Bottom Navigation Bar */}
+          <BottomNav activeTab="home" />
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+// Styling for the screen layout and colors
+const styles = StyleSheet.create({
+  gradient: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  closeBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  },
+  closeBtnText: {
+    color: '#E2D9F3',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 32,
+    gap: 14,
+  },
+  label: {
+    color: '#E2D9F3',
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  input: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(201, 167, 255, 0.3)',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: '#FFFFFF',
+    fontSize: 15,
+  },
+  errorText: {
+    color: '#FCA5A5',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  textArea: {
+    minHeight: 84,
+    textAlignVertical: 'top',
+  },
+  optionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  optionCard: {
+    width: '48%',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(201, 167, 255, 0.28)',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  optionCardSelected: {
+    backgroundColor: 'rgba(139, 92, 246, 0.35)',
+    borderColor: '#C9A7FF',
+  },
+  optionTitle: {
+    color: '#E2D9F3',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  optionTitleSelected: {
+    color: '#FFFFFF',
+  },
+  optionSub: {
+    color: '#FDE68A',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 3,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(201, 167, 255, 0.28)',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 4,
+  },
+  switchTextWrap: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  switchTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  switchSub: {
+    color: '#E2D9F3',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  saveBtn: {
+    backgroundColor: '#8B5CF6',
+    borderRadius: 16,
+    paddingVertical: 15,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  saveBtnText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+});

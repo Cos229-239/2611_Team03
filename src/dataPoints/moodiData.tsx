@@ -21,6 +21,7 @@ export interface Task {
   targetTime?: string;         // Optional target time for task completion
   timingFeel: TimingFeel;      // How the target date feels defined by TimingFeel type
   effort: TaskEffort;         // Effort required for task completion defined by TaskEffort type
+  estimatedMinutes?: number;     // Optional estimated time in minutes to complete the task which will feed into the timingFeel and effort calculations
   treatReward: number;        //Exact number of treats earned when completed
   requiresReview: boolean;        // Does task require review by parent before treat is given
   progress: TaskProgress;      // Current progress of task defined by TaskProgress type
@@ -32,4 +33,51 @@ export interface PetRewardSync {
   happinessLevel: number;      // 0 - 100 score controlling Mochi's mood & animations
   streakDays: number;          // Consecutive days with completed tasks
   isStreakActive: boolean;     // Controls whether Mochi stays vibrant or looks sleepy or has muted colors, whatever we end up going with
+}
+
+// Calculates the timing feel based on the target date, target time, effort, and estimated minutes
+export function calculateTimingFeel(
+  targetDate: string,
+  targetTime: string | undefined,
+  effort: TaskEffort,
+  estimatedMinutes?: number,
+  now: Date = new Date()
+): TimingFeel {
+  const [year, month, day] = targetDate.split('-').map(Number);
+  if (!year || !month || !day) return 'flexible';
+
+  // Default to end of day (23:59) if no specific clock time is set
+  let hours = 23;
+  let minutes = 59;
+
+  if (targetTime && targetTime.trim()) {
+    const match = targetTime.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (match) {
+      hours = Number(match[1]);
+      minutes = Number(match[2]);
+      const meridiem = match[3]?.toUpperCase();
+      if (meridiem === 'PM' && hours < 12) hours += 12;
+      if (meridiem === 'AM' && hours === 12) hours = 0;
+    }
+  }
+
+  const deadline = new Date(year, month - 1, day, hours, minutes, 0, 0);
+  const minutesLeft = (deadline.getTime() - now.getTime()) / 60000;
+
+  if (minutesLeft < 0) return 'oops!';
+
+  // Fallback duration scales with difficulty if user leaves duration blank
+  const baseMinutes = estimatedMinutes && estimatedMinutes > 0 ? estimatedMinutes : effort * 15;
+  const difficultyMultiplier: Record<TaskEffort, number> = {
+    1: 1.2,
+    2: 1.4,
+    3: 1.7,
+    4: 2.0,
+  };
+
+  const bufferedMinutesNeeded = baseMinutes * difficultyMultiplier[effort];
+
+  if (minutesLeft < bufferedMinutesNeeded) return 'getting-tight!';
+  if (minutesLeft < bufferedMinutesNeeded * 2.5) return 'on-time';
+  return 'flexible';
 }
