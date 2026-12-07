@@ -1,0 +1,256 @@
+﻿// Account and family profile settings screen wired to MOODI_THEME and BottomNav
+import React, { useState } from 'react';
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useAppState } from '../../moodiBrain/useAppState';
+import { MOODI_THEME } from '../../theme/moodiTheme';
+import MoodiCard from '../../components/ui/MoodiCard';
+import MoodiButton from '../../components/ui/MoodiButton';
+import MoodiHeader from '../../components/ui/MoodiHeader';
+import BottomNav from '../../components/BottomNav';
+
+export default function SettingsScreen() {
+  const { currentRole, setCurrentRole, petSync } = useAppState();
+
+  const [displayName, setDisplayName] = useState('Mochi Explorer');
+  const [email, setEmail] = useState('family@moodi.app');
+  const [gentleReminders, setGentleReminders] = useState(true);
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const handleSaveProfile = () => {
+    setSavedNotice('Account settings saved!');
+    if (Platform.OS !== 'web') {
+      Alert.alert('Saved', 'Your account settings have been updated.');
+    }
+  };
+
+  return (
+    <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.gradient}>
+      <SafeAreaView style={styles.safeArea}>
+        <MoodiHeader
+          title="Account Settings"
+          subtitle="Manage your profile, role & passkey"
+          backTo="/tasks/calendar-view"
+        />
+
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Family Profile Card */}
+          <MoodiCard variant="hero" style={styles.card}>
+            <Text style={styles.sectionTitle}>Profile Details</Text>
+
+            <Text style={styles.label}>Display Name</Text>
+            <TextInput
+              style={styles.input}
+              value={displayName}
+              onChangeText={(val) => {
+                setDisplayName(val);
+                if (savedNotice) setSavedNotice('');
+              }}
+              placeholder="Enter your name"
+              placeholderTextColor={MOODI_THEME.colors.textMuted}
+            />
+
+            <Text style={styles.label}>Account Email</Text>
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={(val) => {
+                setEmail(val);
+                if (savedNotice) setSavedNotice('');
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholder="Enter email"
+              placeholderTextColor={MOODI_THEME.colors.textMuted}
+            />
+
+            {savedNotice ? <Text style={styles.savedText}>{savedNotice}</Text> : null}
+
+            <MoodiButton
+              label="Save Account Changes"
+              variant="gold"
+              onPress={handleSaveProfile}
+              style={styles.saveBtn}
+            />
+          </MoodiCard>
+
+          {/* Active Family Role Switcher */}
+          <MoodiCard style={styles.card}>
+            <Text style={styles.sectionTitle}>Active View Mode</Text>
+            <Text style={styles.helperText}>
+              Switch between Kid View and Parent View across your calendar and tasks.
+            </Text>
+
+            <View style={styles.roleRow}>
+              <Pressable
+                onPress={() => setCurrentRole('child')}
+                style={[styles.rolePill, currentRole === 'child' && styles.rolePillActive]}
+              >
+                <Text style={styles.rolePillText}>Kid View</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setCurrentRole('parent')}
+                style={[styles.rolePill, currentRole === 'parent' && styles.rolePillActive]}
+              >
+                <Text style={styles.rolePillText}>Parent View</Text>
+              </Pressable>
+            </View>
+          </MoodiCard>
+
+          {/* Preferences & Security Links */}
+          <MoodiCard variant="soft" style={styles.card}>
+            <View style={styles.switchRow}>
+              <View style={styles.switchTextWrap}>
+                <Text style={styles.switchTitle}>Low-Stress Reminders</Text>
+                <Text style={styles.helperText}>
+                  Keep gentle timing cues instead of strict alarms
+                </Text>
+              </View>
+              <Switch
+                value={gentleReminders}
+                onValueChange={setGentleReminders}
+                trackColor={{
+                  false: 'rgba(255,255,255,0.2)',
+                  true: MOODI_THEME.colors.navActivePill,
+                }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            <Text style={styles.statsLine}>
+              Mochi Treats Available: {petSync.treatsBalance} • Current Streak: {petSync.streakDays}d
+            </Text>
+
+            <View style={styles.linkRow}>
+              <MoodiButton
+                label="Manage Passkey"
+                variant="primary"
+                onPress={() => router.push('/MoodiWelcome/CreatePasskey' as any)}
+                style={styles.halfBtn}
+              />
+              <MoodiButton
+                label="Welcome Screen"
+                variant="ghost"
+                onPress={() => router.push('/MoodiWelcome' as any)}
+                style={styles.halfBtn}
+              />
+            </View>
+          </MoodiCard>
+        </ScrollView>
+
+        <BottomNav activeTab="settings" />
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  gradient: { flex: 1 },
+  safeArea: { flex: 1 },
+  scrollContent: {
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
+    paddingBottom: 24,
+    gap: 14,
+  },
+  card: {
+    padding: 16,
+    gap: 10,
+  },
+  sectionTitle: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  label: {
+    color: MOODI_THEME.colors.textLabel,
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  input: {
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: MOODI_THEME.radius.buttonCompact,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: 15,
+  },
+  savedText: {
+    color: MOODI_THEME.colors.success,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  saveBtn: {
+    marginTop: 4,
+  },
+  helperText: {
+    color: MOODI_THEME.colors.textSecondary,
+    fontSize: 12,
+  },
+  roleRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  rolePill: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: MOODI_THEME.radius.button,
+    backgroundColor: MOODI_THEME.colors.ghostBg,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    alignItems: 'center',
+  },
+  rolePillActive: {
+    backgroundColor: MOODI_THEME.colors.navActivePill,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
+  },
+  rolePillText: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  switchTextWrap: {
+    flex: 1,
+  },
+  switchTitle: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  statsLine: {
+    color: MOODI_THEME.colors.gold,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  linkRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  halfBtn: {
+    flex: 1,
+  },
+});

@@ -17,6 +17,8 @@ import {router } from 'expo-router';
 import { useAppState } from '../../moodiBrain/useAppState';
 import { TaskEffort, TimingFeel } from '../../dataPoints/moodiData';
 import BottomNav from '../../components/BottomNav';
+import MoodiButton from '../../components/ui/MoodiButton';
+import { MOODI_THEME } from '../../theme/moodiTheme';
 
 // Sets how many treats ochi gets based on how hard the task is
 const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
@@ -70,7 +72,7 @@ router.back();
 
 // Dark purple screen, top header, and task ttile box styling
 return (
-  <LinearGradient colors={['#120726', '#1A0B3D']} style={styles.gradient}>
+  <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.gradient}>
   {/*Keeps content away from phone notches and slides up when keyboard opens*/}
   <SafeAreaView style={styles.safeArea}>
     <KeyboardAvoidingView
@@ -183,18 +185,14 @@ return (
                 <Switch
                   value={requiresReview}
                   onValueChange={setRequiresReview}
-                  trackColor={{ false: 'rgba(255,255,255,0.2)', true: '#8B5CF6' }}
+                  trackColor={{ false: 'rgba(255,255,255,0.2)', true: MOODI_THEME.colors.navActivePill }}
                   thumbColor="#FFFFFF"
                 />
               </View>
             ) : null}
 
             {/* Save task button */}
-            <Pressable onPress={handleSaveTask} style={styles.saveBtn}>
-              <Text style={styles.saveBtnText}>
-                {currentRole === 'parent' ? 'Assign Task' : 'Launch Mission'}
-              </Text>
-            </Pressable>
+            <MoodiButton label={currentRole === "parent" ? "Assign Task" : "Launch Mission"} variant="gold" onPress={handleSaveTask} style={styles.saveBtn} />
           </ScrollView>
           </KeyboardAvoidingView>
 
@@ -233,10 +231,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: MOODI_THEME.colors.ghostBg,
   },
   closeBtnText: {
-    color: '#E2D9F3',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -246,15 +244,15 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   label: {
-    color: '#E2D9F3',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 14,
     fontWeight: '700',
     marginTop: 4,
   },
   input: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.3)',
+    borderColor: MOODI_THEME.colors.cardBorder,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -277,19 +275,19 @@ const styles = StyleSheet.create({
   },
   optionCard: {
     width: '48%',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.28)',
+    borderColor: MOODI_THEME.colors.cardBorder,
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
   optionCardSelected: {
-    backgroundColor: 'rgba(139, 92, 246, 0.35)',
-    borderColor: '#C9A7FF',
+    backgroundColor: MOODI_THEME.colors.cardBgHighlight,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
   },
   optionTitle: {
-    color: '#E2D9F3',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -297,7 +295,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   optionSub: {
-    color: '#FDE68A',
+    color: MOODI_THEME.colors.gold,
     fontSize: 12,
     fontWeight: '600',
     marginTop: 3,
@@ -306,9 +304,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.28)',
+    borderColor: MOODI_THEME.colors.cardBorder,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -324,12 +322,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   switchSub: {
-    color: '#E2D9F3',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 12,
     marginTop: 2,
   },
   saveBtn: {
-    backgroundColor: '#8B5CF6',
+    backgroundColor: MOODI_THEME.colors.navActivePill,
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',
