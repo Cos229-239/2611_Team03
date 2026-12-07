@@ -1,7 +1,8 @@
-﻿// Reusable bottom navigation bar matching the procrastination screen design
+﻿// Reusable bottom navigation bar wired to MOODI_THEME tokens
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
+import { MOODI_THEME } from '../theme/moodiTheme';
 
 type NavTab = 'home' | 'explore' | 'procrastination' | 'choose-task' | 'progress';
 
@@ -49,8 +50,8 @@ export default function BottomNav({ activeTab }: BottomNavProps) {
 
 const styles = StyleSheet.create({
   bottomNav: {
-    backgroundColor: '#2A093F',
-    borderRadius: 24,
+    backgroundColor: MOODI_THEME.colors.navBar,
+    borderRadius: MOODI_THEME.radius.nav,
     paddingVertical: 12,
     paddingHorizontal: 6,
     marginHorizontal: 14,
@@ -58,37 +59,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    width: '100%',
   },
   navItem: {
     flex: 1,
     alignItems: 'center',
   },
   navIcon: {
-    color: '#FFFFFF',
+    color: MOODI_THEME.colors.navTextActive,
     fontSize: 22,
   },
   navText: {
-    color: '#E3CFEA',
-    fontSize: 10,
+    color: MOODI_THEME.colors.navText,
+    fontSize: MOODI_THEME.typography.navLabel,
     marginTop: 3,
     textAlign: 'center',
   },
   activeNav: {
     flex: 1.35,
-    backgroundColor: '#A935DD',
-    borderRadius: 20,
+    backgroundColor: MOODI_THEME.colors.navActivePill,
+    borderRadius: MOODI_THEME.radius.navPill,
     paddingVertical: 9,
     alignItems: 'center',
   },
   activeNavIcon: {
-    color: '#FFFFFF',
+    color: MOODI_THEME.colors.navTextActive,
     fontSize: 20,
     fontWeight: 'bold',
   },
   activeNavText: {
-    color: '#FFFFFF',
-    fontSize: 10,
+    color: MOODI_THEME.colors.navTextActive,
+    fontSize: MOODI_THEME.typography.navLabel,
     fontWeight: 'bold',
     marginTop: 2,
     textAlign: 'center',

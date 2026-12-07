@@ -1,4 +1,4 @@
-// Reusable button component supporting Moodi's primary purple and gold CTA styles
+﻿// Reusable button component supporting Moodi's unified purple, gold, and ghost styles
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, TextStyle, ViewStyle } from 'react-native';
 import { MOODI_THEME } from '../../theme/moodiTheme';
@@ -51,21 +51,23 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 48,
     borderRadius: MOODI_THEME.radius.button,
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primary: {
     backgroundColor: MOODI_THEME.colors.primary,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.primaryBorder,
   },
   gold: {
     backgroundColor: MOODI_THEME.colors.gold,
     borderWidth: 1.5,
-    borderColor: '#FFF1A2',
+    borderColor: MOODI_THEME.colors.goldBorder,
   },
   ghost: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: MOODI_THEME.colors.ghostBg,
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
   },
@@ -77,7 +79,7 @@ const styles = StyleSheet.create({
   },
   label: {
     color: MOODI_THEME.colors.textPrimary,
-    fontSize: 15,
+    fontSize: MOODI_THEME.typography.button,
     fontWeight: '700',
   },
   goldLabel: {
