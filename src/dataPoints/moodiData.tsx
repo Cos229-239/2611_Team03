@@ -69,6 +69,14 @@ export function calculateTimingFeel(
   // Fallback duration scales with difficulty if user leaves duration blank
   const baseMinutes = estimatedMinutes && estimatedMinutes > 0 ? estimatedMinutes : effort * 15;
   const difficultyMultiplier: Record<TaskEffort, number> = {
+  // Multiplies baseMinutes to add extra buffer time based on task difficulty:
+  // Examples if duration is left blank:
+  // - Effort 1: 15 min * 1.2 = 18 min (+3 min buffer)
+  // - Effort 2: 30 min * 1.4 = 42 min (+12 min buffer)
+  // - Effort 3: 45 min * 1.7 = 76.5 min (+31.5 min buffer)
+  // - Effort 4: 60 min * 2.0 = 120 min (+60 min buffer)
+  // Example if user enters 20 min on Effort 3 (High):
+  // - 20 min * 1.7 = 34 min (+14 min buffer)
     1: 1.2,
     2: 1.4,
     3: 1.7,
