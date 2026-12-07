@@ -13,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppState } from '../../moodiBrain/useAppState';
 import { calculateTimingFeel, Task, TimingFeel } from '../../dataPoints/moodiData';
 import BottomNav from '../../components/BottomNav';
+import MoodiCard from '../../components/ui/MoodiCard';
+import { MOODI_THEME } from '../../theme/moodiTheme';
 
 // Color badges for each stress-reduced timing feel option
 const FEEL_COLORS: Record<TimingFeel, { bg: string; text: string }> = {
@@ -122,7 +124,7 @@ export default function CalendarTaskMainScreen() {
     const feelStyle = FEEL_COLORS[liveFeel];
 
     return (
-      <View
+      <MoodiCard
         key={task.id}
         style={[styles.taskCard, isCompleted && styles.taskCardCompleted]}
       >
@@ -212,12 +214,12 @@ export default function CalendarTaskMainScreen() {
             </>
           )}
         </View>
-      </View>
+      </MoodiCard>
     );
   };
 
   return (
-    <LinearGradient colors={['#1a0b3d', '#2b1261', '#120726']} style={styles.screen}>
+    <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.screen}>
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {/* Top App Header + Child/Parent Role Switcher */}
@@ -266,7 +268,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           {/* Mochi Pet Status Card & Quick Treat Feeding Action */}
-          <View style={styles.mochiCard}>
+          <MoodiCard variant="hero" style={styles.mochiCard}>
             <Pressable
               style={styles.mochiLeft}
               onPress={() => router.push('/(tabs)/PetOasis')}
@@ -292,7 +294,7 @@ export default function CalendarTaskMainScreen() {
             >
               <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
             </Pressable>
-          </View>
+          </MoodiCard>
 
           {/* Schedule Header & Daily / Weekly Mode Toggle (No Monthly View) */}
           <View style={styles.sectionHeader}>
@@ -333,7 +335,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           {/* Always-Visible 7-Day Pill Strip (Tapping any pill selects that day) */}
-          <View style={styles.weekStrip}>
+          <MoodiCard variant="soft" style={styles.weekStrip}>
             {weekDays.map((item) => {
               const isSelected = item.iso === selectedDate;
               const hasTasks = tasks.some((t) => t.targetDate === item.iso);
@@ -359,7 +361,7 @@ export default function CalendarTaskMainScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </MoodiCard>
 
           {/* Task List Header & Add Task Navigation Button */}
           <View style={styles.sectionHeader}>
@@ -385,7 +387,7 @@ export default function CalendarTaskMainScreen() {
 
           {/* Task Cards or Empty Date/Week Placeholder */}
           {visibleTasks.length === 0 ? (
-            <View style={styles.emptyCard}>
+            <MoodiCard variant="soft" style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>
                 {calendarMode === 'daily'
                   ? 'No tasks scheduled for this day'
@@ -394,7 +396,7 @@ export default function CalendarTaskMainScreen() {
               <Text style={styles.emptySub}>
                 Tap "{currentRole === 'child' ? '+ New Mission' : '+ New Task'}" to add one!
               </Text>
-            </View>
+            </MoodiCard>
           ) : (
             visibleTasks.map(renderTaskCard)
           )}
@@ -426,25 +428,25 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   roleBtn: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 },
-  roleBtnActive: { backgroundColor: '#8b5cf6' },
+  roleBtnActive: { backgroundColor: 'MOODI_THEME.colors.navActivePill' },
   roleBtnText: { color: '#c9a7ff', fontWeight: '600', fontSize: 13 },
   roleBtnTextActive: { color: '#ffffff' },
   mochiCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(42, 22, 84, 0.92)',
+    backgroundColor: 'MOODI_THEME.colors.cardBgHero',
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.35)',
+    borderColor: 'MOODI_THEME.colors.cardBorder',
   },
   mochiLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   mochiFace: { fontSize: 22, color: '#ffc4dc', fontWeight: '700' },
   mochiName: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   mochiStatsText: { color: '#d8b4fe', fontSize: 11, marginTop: 2 },
   feedBtn: {
-    backgroundColor: '#ec4899',
+    backgroundColor: 'MOODI_THEME.colors.gold',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 12,
@@ -483,16 +485,16 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   modeBtn: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
-  modeBtnActive: { backgroundColor: '#6d28d9' },
+  modeBtnActive: { backgroundColor: 'MOODI_THEME.colors.primary' },
   modeBtnText: { color: '#ffffff', fontSize: 12, fontWeight: '600' },
   weekStrip: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(35, 18, 71, 0.85)',
+    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
     borderRadius: 16,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.25)',
+    borderColor: 'MOODI_THEME.colors.cardBorder',
   },
   dayPill: {
     alignItems: 'center',
@@ -500,7 +502,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     borderRadius: 12,
   },
-  dayPillActive: { backgroundColor: '#8b5cf6' },
+  dayPillActive: { backgroundColor: 'MOODI_THEME.colors.navActivePill' },
   dayShort: { color: '#c9a7ff', fontSize: 11, fontWeight: '600' },
   dayNum: { color: '#ffffff', fontSize: 16, fontWeight: '700', marginTop: 2 },
   dayTextActive: { color: '#ffffff' },
@@ -512,18 +514,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addBtn: {
-    backgroundColor: '#8b5cf6',
+    backgroundColor: 'MOODI_THEME.colors.navActivePill',
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,
   },
   addBtnText: { color: '#ffffff', fontWeight: '700', fontSize: 13 },
   taskCard: {
-    backgroundColor: 'rgba(40, 22, 80, 0.9)',
+    backgroundColor: 'MOODI_THEME.colors.cardBg',
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.3)',
+    borderColor: 'MOODI_THEME.colors.cardBorder',
     gap: 10,
   },
   taskCardCompleted: { opacity: 0.68 },
@@ -564,21 +566,21 @@ const styles = StyleSheet.create({
   breakDownBtn: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.35)',
+    borderColor: 'MOODI_THEME.colors.cardBorder',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
   },
   breakDownBtnText: { color: '#E2D9F3', fontWeight: '700', fontSize: 13 },
   completeBtn: {
-    backgroundColor: '#10b981',
+    backgroundColor: 'MOODI_THEME.colors.success',
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
   },
   completeBtnText: { color: '#052e16', fontWeight: '800', fontSize: 13 },
   approveBtn: {
-    backgroundColor: '#f59e0b',
+    backgroundColor: 'MOODI_THEME.colors.gold',
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -599,12 +601,12 @@ const styles = StyleSheet.create({
   },
   doneBadgeText: { color: '#6ee7b7', fontSize: 12, fontWeight: '700' },
   emptyCard: {
-    backgroundColor: 'rgba(40, 22, 80, 0.6)',
+    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.2)',
+    borderColor: 'MOODI_THEME.colors.cardBorder',
   },
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
