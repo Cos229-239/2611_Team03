@@ -185,7 +185,7 @@ return (
                 <Switch
                   value={requiresReview}
                   onValueChange={setRequiresReview}
-                  trackColor={{ false: 'rgba(255,255,255,0.2)', true: 'MOODI_THEME.colors.navActivePill' }}
+                  trackColor={{ false: 'rgba(255,255,255,0.2)', true: MOODI_THEME.colors.navActivePill }}
                   thumbColor="#FFFFFF"
                 />
               </View>
@@ -231,10 +231,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 16,
-    backgroundColor: 'MOODI_THEME.colors.ghostBg',
+    backgroundColor: MOODI_THEME.colors.ghostBg,
   },
   closeBtnText: {
-    color: 'MOODI_THEME.colors.textLabel',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -244,15 +244,15 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   label: {
-    color: 'MOODI_THEME.colors.textLabel',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 14,
     fontWeight: '700',
     marginTop: 4,
   },
   input: {
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -275,19 +275,19 @@ const styles = StyleSheet.create({
   },
   optionCard: {
     width: '48%',
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     borderRadius: 14,
     paddingVertical: 12,
     paddingHorizontal: 14,
   },
   optionCardSelected: {
-    backgroundColor: 'MOODI_THEME.colors.cardBgHighlight',
-    borderColor: 'MOODI_THEME.colors.cardBorderHighlight',
+    backgroundColor: MOODI_THEME.colors.cardBgHighlight,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
   },
   optionTitle: {
-    color: 'MOODI_THEME.colors.textLabel',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   optionSub: {
-    color: 'MOODI_THEME.colors.gold',
+    color: MOODI_THEME.colors.gold,
     fontSize: 12,
     fontWeight: '600',
     marginTop: 3,
@@ -304,9 +304,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -322,12 +322,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   switchSub: {
-    color: 'MOODI_THEME.colors.textLabel',
+    color: MOODI_THEME.colors.textLabel,
     fontSize: 12,
     marginTop: 2,
   },
   saveBtn: {
-    backgroundColor: 'MOODI_THEME.colors.navActivePill',
+    backgroundColor: MOODI_THEME.colors.navActivePill,
     borderRadius: 16,
     paddingVertical: 15,
     alignItems: 'center',
