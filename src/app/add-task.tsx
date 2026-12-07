@@ -17,7 +17,7 @@ import {router } from 'expo-router';
 import { useAppState } from '../moodiBrain/useAppState';
 import { TaskEffort, TimingFeel } from '../dataPoints/moodiData';
 
-// Sets how many treats ochi gets based on how hard the task is
+// Sets how many treats Mochi gets based on how hard the task is
 const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
   { level: 1, label: 'Low Effort', treats: 1 },
   { level: 2, label: 'Medium Effort', treats: 2 },
