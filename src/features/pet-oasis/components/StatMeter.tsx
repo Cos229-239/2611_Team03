@@ -3,7 +3,7 @@
 
 import { forwardRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { ViewHandle } from '../tutorial/SpotlightProvider';
+import type { ViewHandle } from '../../../shared/tutorial/SpotlightProvider';
 
 type Props = {
   label: string;

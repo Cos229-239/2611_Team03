@@ -1,8 +1,8 @@
-// src/game/mood.ts
+// src/game/moodiBrain/mood.ts
 // Decides which Mochi image/animation to show. PURE function: stats in, mood out.
 // Lives in src/game/ so it can be unit tested without rendering anything.
 
-import type { PetStats } from '../stats.js';
+import type { PetStats } from './stats';
 
 export type MochiMood = 'sleeping' | 'sad' | 'happy' | 'idle' | 'sick'; // TODO: sick is not implemented yet, but we want to reserve the name for when we do.
 
