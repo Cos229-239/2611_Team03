@@ -1,4 +1,4 @@
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
@@ -6,10 +6,16 @@ import ImageViewer from '@/components/image-viewer';
 import BottomNav from '@/components/BottomNav';
 
 const PlaceholderImage = require('@/assets/images/mascot-passkey.png');
+const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function CreatePasskey() {
   return (
     <SafeAreaView style={styles.container}>
+      <Image
+        source={BackgroundImage}
+        style={styles.backgroundImage}
+        resizeMode="cover"
+      />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
@@ -66,7 +72,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,                                              //These blocks of code style the differnt elements of the screen such as
     backgroundColor: '#24003D',                        // how they are aligned, there color, as well as fonst size and font style
-    alignItems: 'center',
+  },
+  backgroundImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#24003D',
   },
   scrollView: {
     width: '100%',
@@ -87,7 +102,7 @@ const styles = StyleSheet.create({
     paddingTop: Platform.select({ web: 40, default: 40 }),
   },
   description: {
-    color: '#E0C3FC',
+    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
     fontStyle: 'italic',
