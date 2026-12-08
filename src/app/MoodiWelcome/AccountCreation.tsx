@@ -1,4 +1,4 @@
-import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -8,6 +8,7 @@ import ImageViewer from '@/components/image-viewer';
 import BottomNav from '@/components/BottomNav';
 
 const PlaceholderImage = require('@/assets/images/mascot-account.png');
+const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function AccountCreation() {
   const [email, setEmail] = useState('');          // This block of code creates a state variable called email and a function called setEmail to update the value of email. The initial value of email is an empty string. This allows the app to store and manage the user's email input in the account creation form.
@@ -26,6 +27,11 @@ export default function AccountCreation() {
   }
   return (
     <SafeAreaView style={styles.container}>
+      <Image
+        source={BackgroundImage}
+        style={styles.backgroundImage}
+        resizeMode="cover"
+      />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
@@ -71,7 +77,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#24003D',
-    alignItems: 'center', // Centers the content horizontally
+  },
+  backgroundImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#24003D',
   },
   headerContainer: {
     width: '100%',
