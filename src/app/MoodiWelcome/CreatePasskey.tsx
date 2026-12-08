@@ -100,6 +100,7 @@ const styles = StyleSheet.create({
   imageContainer: {         //styles the image container to be centered and aligned properly
     flex: Platform.select({ web: undefined, default: 1 }),
     paddingTop: Platform.select({ web: 40, default: 40 }),
+    transform: Platform.select({ web: [], default: [{ scale: .80}] }),
   },
   description: {
     color: '#fff',
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   },
   title: {              //styles the title text on the screen
     color: '#fff',
-    fontSize: 48,
+    fontSize: Platform.select({ web: 48, default: 32 }),         // Increase or decrease this number to adjust text size
     fontWeight: 'bold',
     marginTop: 10,
   },
