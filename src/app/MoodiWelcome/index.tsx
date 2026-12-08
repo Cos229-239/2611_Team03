@@ -59,14 +59,15 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     flex: Platform.select({ web: undefined, default: 1 }),
     width: '100%',
     maxWidth: Platform.select({ web: 700, default: 450 }),
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
     alignSelf: 'center',
-    gap: Platform.select({ web:32, default: 0 }),
+    gap: Platform.select({ web:45, default: 0 }),
   },
   imageContainer: {
     flex: Platform.select({ web: undefined, default: 1 }),
-    paddingTop: Platform.select({ web: 96, default: 40 }),
+    paddingTop: Platform.select({ web: 96, default: 25 }),
+    transform: Platform.select({ web: [], default: [{ scale: .85}] }),
   },
   footerContainer: {
     flex: Platform.select({ web: undefined, default: 1 / 3 }),

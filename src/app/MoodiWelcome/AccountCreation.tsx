@@ -96,14 +96,14 @@ const styles = StyleSheet.create({
   },
   title: {               //styles the title text on the screen
     color: '#fff',     
-    fontSize: 40,         // Increase or decrease this number to adjust text size
+    fontSize: Platform.select({ web: 48, default: 32 }),         // Increase or decrease this number to adjust text size
     fontWeight: 'bold',
   },
   subtitle: {                  //styles the subtitle text on the screen
     color: '#fff',
     fontSize: 30,
     fontWeight: 'bold',
-    marginTop: 16,
+    marginTop: Platform.select({ web: 16, default: 0 }),   // Adds breathing room below the subtitle text
   },
   scrollView: {
     width: '100%',
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
+    transform: Platform.select({ web: [], default: [{ scale: .80}] }),
 
   },
   formContainer: {        //styles the form container to be centered and aligned properly
@@ -148,7 +149,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#5F2185',
     borderRadius: 16,
     paddingHorizontal: 16,
-    width: '65%',
+    width: '75%',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -156,5 +157,6 @@ const styles = StyleSheet.create({
     width: '50%',
     height: 2,
     backgroundColor: '#6A0DAD',
+    marginBottom: Platform.select({ web: 0, default: 20 }),
   },
 });
