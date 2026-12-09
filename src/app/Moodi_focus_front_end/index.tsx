@@ -1,7 +1,9 @@
 import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
+import ImageViewer from '@/components/image-viewer';
 import { router } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
+
 export default function Index() {
   return (
     <View style={styles.container}>
@@ -12,10 +14,7 @@ export default function Index() {
       <Text style={styles.header}>✧Moodi✧</Text> 
       <Text style={styles.text}>Are you an Adult or a Child?</Text> 
 
-      <Image
-        source={require('@/assets/images/Moodi-mascot.png')} //image of moodi
-        style={styles.image}
-      />
+      <ImageViewer imgSource={require('@/assets/images/Moodi-mascot.png')} />
 
       <Button 
         label="I'm an Adult" 
@@ -50,12 +49,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-  },
-  image: {
-    width: 350,
-    height: 350,
-    borderRadius: 100,
-    marginBottom: 20,
   },
   header: {
     color: "#D58BF3",

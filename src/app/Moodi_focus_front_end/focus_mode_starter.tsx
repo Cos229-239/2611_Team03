@@ -1,5 +1,6 @@
 import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
+import ImageViewer from '@/components/image-viewer';
 import { router } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 
@@ -14,10 +15,7 @@ export default function Index() {
       <Text style={styles.header}>✧Moodi✧</Text>
       <Text style={styles.text}>Enable Focus Mode for Your Child</Text> 
 
-      <Image
-        source={require('@/assets/images/Moodi-Shield.webp')} //image of moodi
-        style={styles.image}
-      />
+      <ImageViewer imgSource={require('@/assets/images/Moodi-Shield.webp')} />
 
         <Text style={styles.expText}>
             Child’s Device{'\n'}
@@ -52,11 +50,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-  },
-  image: {
-    width: 350,
-    height: 350,
-    marginBottom: 20,
   },
   header: {
     color: "#D58BF3",
