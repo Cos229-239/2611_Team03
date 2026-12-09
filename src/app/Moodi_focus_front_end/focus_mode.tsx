@@ -1,5 +1,6 @@
 import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
+import { MOODI_THEME } from '@/theme/moodiTheme';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from "react-native";
 
@@ -72,9 +73,10 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: MOODI_THEME.colors.bgDeep,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
   },
   image: {
     width: '100%',
@@ -87,30 +89,30 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   header: {
-    color: "#D58BF3",
+    color: MOODI_THEME.colors.textLabel,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
+    fontSize: MOODI_THEME.typography.cardTitle,
     fontWeight: "bold",
     marginBottom: 10,
     textAlign: 'center',
   },
   text: {
-    color: "#fff",
+    color: MOODI_THEME.colors.textPrimary,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 28,
+    fontSize: MOODI_THEME.typography.screenTitle,
     fontWeight: "bold",
-    marginBottom: 100,
+    marginBottom: 40,
     textAlign: 'center',
   },
   timerDisplay: {
-    color: '#FFFFFF',
+    color: MOODI_THEME.colors.textPrimary, 
     fontFamily: 'Nunito_700Bold',
     fontSize: 48,
     fontWeight: 'bold',
-    marginBottom: 300,
+    marginBottom: 40,
     textAlign: 'center',
   },
-  timerControls: {
+ timerControls: {
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-around',

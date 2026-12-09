@@ -1,6 +1,7 @@
 import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
+import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 
@@ -37,9 +38,10 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#30205D',
+    backgroundColor: MOODI_THEME.colors.bgDeep, 
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding, 
   },
   backgroundImage: {
     width: '100%',
@@ -52,40 +54,37 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   header: {
-    color: "#D58BF3",
+    color: MOODI_THEME.colors.textLabel,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
+    fontSize: MOODI_THEME.typography.cardTitle,
     fontWeight: "bold",
     marginBottom: 10,
     textAlign: 'center',
   },
   text: {
-    color: "#fff",
+    color: MOODI_THEME.colors.textPrimary,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 28,
+    fontSize: MOODI_THEME.typography.screenTitle,
     fontWeight: "bold",
     marginBottom: 70,
     textAlign: 'center',
   },
-  pressed: {
-    opacity: 0.5
-  },
-    expText: {
-    color: '#26165A',
+  expText: {
+    color: MOODI_THEME.colors.pillText,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
+    fontSize: MOODI_THEME.typography.button, 
     fontWeight: "bold",
     textAlign: 'center',
-    borderColor: '#F3E4FF',
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
     borderWidth: 1,
-    padding: 10,
-    backgroundColor: '#DFC4FB',
-    borderRadius: 5,
+    padding: MOODI_THEME.spacing.cardPadding,
+    backgroundColor: MOODI_THEME.colors.pillBg,
+    borderRadius: MOODI_THEME.radius.cardCompact,
   },
-    off: {
+  off: {
     color: '#FF0000',
     fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
+    fontSize: MOODI_THEME.typography.button,
     fontWeight: "bold",
   },
 });
