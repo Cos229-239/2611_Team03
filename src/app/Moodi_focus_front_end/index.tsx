@@ -1,6 +1,7 @@
+import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
 import { router } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 export default function Index() {
   return (
     <View style={styles.container}>
@@ -27,51 +28,7 @@ export default function Index() {
         theme="primary" 
         onPress={() => console.log("Child pressed")} 
       />
-
-            {/* BOTTOM NAVIGATION */}
-      <View style={styles.bottomNav}>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../")}
-        >
-          <Text style={styles.navIcon}>⌂</Text>
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../explore")}
-        >
-          <Text style={styles.navIcon}>◉</Text>
-          <Text style={styles.navText}>Explore</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination")}
-        >
-          <Text style={styles.navIcon}>✓</Text>
-          <Text style={styles.navText}>Moodi</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination/choose-task")}
-        >
-          <Text style={styles.navIcon}>☑</Text>
-          <Text style={styles.navText}>Tasks</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination/progress")}
-        >
-          <Text style={styles.navIcon}>▥</Text>
-          <Text style={styles.navText}>Progress</Text>
-        </Pressable>
-
-      </View>
+      <BottomNav />
     </View>
     
   );
@@ -124,38 +81,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Nunito_700Bold',
     fontSize: 18,
     fontWeight: "bold",
-    textAlign: 'center',
-  },
-    bottomNav: {
-    position: 'absolute',
-    bottom: 20,
-    left: 16,
-    right: 16,
-    backgroundColor: '#2A093F',
-    borderRadius: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderWidth: 1,
-    borderColor: '#A64AE4',
-  },
-
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-
-  navIcon: {
-    color: '#FFFFFF',
-    fontSize: 22,
-  },
-
-  navText: {
-    color: '#E3CFEA',
-    fontSize: 10,
-    marginTop: 3,
     textAlign: 'center',
   },
 });
