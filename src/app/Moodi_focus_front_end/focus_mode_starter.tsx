@@ -16,8 +16,7 @@ export default function Index() {
                        
         <View style={styles.headerWrapper}>
                 <MoodiHeader 
-                  title="✧Moodi✧" 
-                  subtitle="Focus Mode"
+                  title="" 
                   backTo="/" 
                 />
               </View>
@@ -49,14 +48,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: MOODI_THEME.spacing.screenPadding, 
   },
   backgroundImage: {
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFill,
     resizeMode: 'cover',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
   },
   header: {
     color: MOODI_THEME.colors.textLabel,
