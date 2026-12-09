@@ -1,3 +1,4 @@
+import Button from '@/components/button';
 import { router } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -8,6 +9,7 @@ export default function Index() {
               source={require('../../../assets/images/Dreamy-Lavender-Cloud-Pattern.png')}
               style={styles.backgroundImage}
             />
+                       
       <Text style={styles.header}>✧Moodi✧</Text>
       <Text style={styles.text}>Enable Focus Mode for Your Child</Text> 
 
@@ -21,9 +23,11 @@ export default function Index() {
             Focus Mode is <Text style={styles.off}>OFF</Text> 
         </Text>
 
-      <Pressable onPress={() => router.navigate("./focus_mode")} style={({pressed}) => [styles.Button1, pressed && styles.pressed]}>
-        <Text style={styles.ButtonText}>Turn On Focus Mode</Text> 
-      </Pressable>
+      <Button 
+        label="Turn On Focus Mode" 
+        theme="primary" 
+        onPress={() => router.navigate("./focus_mode")} 
+      />
 
       <View style={styles.bottomNav}>
 
@@ -111,26 +115,8 @@ const styles = StyleSheet.create({
     marginBottom: 70,
     textAlign: 'center',
   },
-  Button1: {
-    backgroundColor: '#6A0DAD',
-    padding: 15,
-    borderRadius: 5,
-    borderWidth: 1,
-    width: '60%',
-    alignItems: 'center',
-    borderColor: '#FFD700',
-    marginTop: 20,
-    marginBottom: 55,
-  },
   pressed: {
     opacity: 0.5
-  },
-  ButtonText: {
-    color: '#fff',
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: 'center',
   },
     expText: {
     color: '#26165A',

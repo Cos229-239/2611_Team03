@@ -1,3 +1,4 @@
+import Button from '@/components/button';
 import { router } from "expo-router";
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
@@ -14,6 +15,7 @@ export default function Index() {
       return;
     }
 
+    
     const timer = setTimeout(() => {
       setSecondsLeft((seconds) => seconds - 1);
     }, 1000);
@@ -46,41 +48,21 @@ export default function Index() {
         {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
       </Text>
       <View style={styles.timerControls}>
-        <Pressable
-          style={styles.control}
+        <Button
+          label="⏰ +5 min"
+          theme="primary"
           onPress={addFiveMinutes}
-          accessibilityRole="button"
-          accessibilityLabel="Add five minutes"
-        >
-          <View style={styles.controlIcon}>
-            <Text style={styles.controlIconText}>⏰</Text>
-          </View>
-          <Text style={styles.controlLabel}>+5 min</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.control}
+        />
+        <Button
+          label={timerRunning ? 'Ⅱ Pause' : '▶ Resume'}
+          theme="primary"
           onPress={() => setTimerRunning((running) => !running)}
-          accessibilityRole="button"
-          accessibilityLabel={timerRunning ? 'Pause timer' : 'Resume timer'}
-        >
-          <View style={styles.controlIcon}>
-            <Text style={styles.controlIconText}>{timerRunning ? 'Ⅱ' : '▶'}</Text>
-          </View>
-          <Text style={styles.controlLabel}>{timerRunning ? 'Pause' : 'Resume'}</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.control}
+        />
+        <Button
+          label="⏹ End early"
+          theme="primary"
           onPress={endTimerEarly}
-          accessibilityRole="button"
-          accessibilityLabel="End focus mode early"
-        >
-          <View style={styles.controlIcon}>
-            <Text style={styles.controlIconText}>⏹</Text>
-          </View>
-          <Text style={styles.controlLabel}>End early</Text>
-        </Pressable>
+        />
       </View>
             <View style={styles.bottomNav}>
 
@@ -183,35 +165,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     marginTop: 18,
     marginBottom: 100,
-  },
-  control: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 88,
-  },
-  controlIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#6A0DAD',
-    borderColor: '#FFD700',
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  controlIconText: {
-    color: '#FFFFFF',
-    fontSize: 30,
-    lineHeight: 36,
-    textAlign: 'center',
-  },
-  controlLabel: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 5,
-    textAlign: 'center',
   },
     bottomNav: {
     position: 'absolute',
