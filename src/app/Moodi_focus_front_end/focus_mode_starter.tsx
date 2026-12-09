@@ -14,14 +14,13 @@ export default function Index() {
               style={styles.backgroundImage}
             />
                        
-      <Text style={styles.header}>✧Moodi✧</Text>
-      <Text style={styles.text}>Enable Focus Mode for Your Child</Text> 
-      <View style={styles.headerWrapper}>
-        <MoodiHeader 
-          title="" 
-          backTo="/" 
-        />
-        </View>
+        <View style={styles.headerWrapper}>
+                <MoodiHeader 
+                  title="✧Moodi✧" 
+                  subtitle="Focus Mode"
+                  backTo="/" 
+                />
+              </View>
       <ImageViewer imgSource={require('@/assets/images/Moodi-Shield.webp')} />
 
         <Text style={styles.expText}>
@@ -32,7 +31,7 @@ export default function Index() {
       <Button 
         label="Turn On Focus Mode" 
         theme="primary" 
-        onPress={() => router.navigate("./focus_mode")} 
+        onPress={() => router.navigate("/Moodi_focus_front_end/focus_mode")} 
       />
 
       <BottomNav />

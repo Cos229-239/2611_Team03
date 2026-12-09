@@ -4,7 +4,7 @@ import MoodiButton from '@/components/ui/MoodiButton';
 import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from "expo-router";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 
 export default function Index() {
   return (
@@ -13,22 +13,20 @@ export default function Index() {
               source={require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png')}
               style={styles.backgroundImage}
             />
-      <Text style={styles.header}>✧Moodi✧</Text> 
-      <Text style={styles.text}>Are you an Adult or a Child?</Text> 
-      
       <View style={styles.headerWrapper}>
-        <MoodiHeader 
-          title="" 
-          backTo="/" 
-        />
-      </View>
+              <MoodiHeader 
+                title="✧Moodi✧" 
+                subtitle="Focus Mode"
+                backTo="/" 
+              />
+            </View>
       <ImageViewer imgSource={require('@/assets/images/Moodi-mascot.png')} />
 
        <MoodiButton 
         label="I'm an Adult" 
         variant="primary" 
         style={styles.button}
-        onPress={() => router.navigate("../focus_mode_starter")} 
+        onPress={() => router.navigate("/Moodi_focus_front_end/focus_mode_starter")} 
       />
 
       <MoodiButton 
