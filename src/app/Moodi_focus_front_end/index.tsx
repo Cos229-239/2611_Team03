@@ -1,6 +1,7 @@
 import BottomNav from '@/components/BottomNav';
-import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
+import MoodiButton from '@/components/ui/MoodiButton';
+import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -14,18 +15,26 @@ export default function Index() {
             />
       <Text style={styles.header}>✧Moodi✧</Text> 
       <Text style={styles.text}>Are you an Adult or a Child?</Text> 
-
+      
+      <View style={styles.headerWrapper}>
+        <MoodiHeader 
+          title="" 
+          backTo="/" 
+        />
+      </View>
       <ImageViewer imgSource={require('@/assets/images/Moodi-mascot.png')} />
 
-      <Button 
+       <MoodiButton 
         label="I'm an Adult" 
-        theme="primary" 
+        variant="primary" 
+        style={styles.button}
         onPress={() => router.navigate("../focus_mode_starter")} 
       />
 
-      <Button 
+      <MoodiButton 
         label="I'm a Child" 
-        theme="primary" 
+        variant="gold" 
+        style={styles.button}
         onPress={() => console.log("Child pressed")} 
       />
       <BottomNav />
@@ -68,4 +77,14 @@ const styles = StyleSheet.create({
     marginBottom: 70,
     textAlign: 'center',
   },
+  button: {
+    marginTop: 14,
+  },
+   headerWrapper: {
+    position: 'absolute',
+    top: 40,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+   },
 });

@@ -1,5 +1,6 @@
 import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
+import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -37,7 +38,14 @@ export default function Index() {
   };
 
   return (
+    
     <View style={styles.container}>
+      <View style={styles.headerWrapper}>
+        <MoodiHeader 
+          title="" 
+          backTo="/" 
+        />
+      </View>
       <Image
         source={require('@/assets/images/Mochi-moonlit-nook.png')}
         style={styles.image}
@@ -64,6 +72,7 @@ export default function Index() {
           theme="primary"
           onPress={endTimerEarly}
         />
+        
       </View>
       <BottomNav />
     </View>
@@ -126,4 +135,11 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 100,
   },
+   headerWrapper: {
+    position: 'absolute',
+    top: 40,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    },
 });

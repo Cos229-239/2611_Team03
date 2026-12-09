@@ -1,6 +1,7 @@
 import BottomNav from '@/components/BottomNav';
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
+import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -15,7 +16,12 @@ export default function Index() {
                        
       <Text style={styles.header}>✧Moodi✧</Text>
       <Text style={styles.text}>Enable Focus Mode for Your Child</Text> 
-
+      <View style={styles.headerWrapper}>
+        <MoodiHeader 
+          title="" 
+          backTo="/" 
+        />
+        </View>
       <ImageViewer imgSource={require('@/assets/images/Moodi-Shield.webp')} />
 
         <Text style={styles.expText}>
@@ -87,4 +93,11 @@ const styles = StyleSheet.create({
     fontSize: MOODI_THEME.typography.button,
     fontWeight: "bold",
   },
+   headerWrapper: {
+    position: 'absolute',
+    top: 40,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    },
 });
