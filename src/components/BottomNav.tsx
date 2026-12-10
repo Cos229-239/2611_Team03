@@ -1,7 +1,7 @@
-﻿// Unified bottom navigation bar wired to MOODI_THEME across all 5 core routes
+// Unified bottom navigation bar wired to MOODI_THEME across all 5 core routes
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MOODI_THEME } from '../theme/moodiTheme';
 
 export type NavTab =
@@ -50,7 +50,7 @@ const NAV_ITEMS: {
     key: 'focus',
     label: 'Focus',
     icon: '⏱',
-    route: '/Moodi_focus_front_end/focus_mode_starter',
+    route: '/Moodi_focus_front_end',
     matchPrefixes: ['/Moodi_focus_front_end'],
   },
   {

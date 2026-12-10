@@ -1,185 +1,111 @@
-import { router } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import BottomNav from '@/components/BottomNav';
+import ImageViewer from '@/components/image-viewer';
+import MoodiButton from '@/components/ui/MoodiButton';
+import MoodiHeader from '@/components/ui/MoodiHeader';
+import { MOODI_THEME } from '@/theme/moodiTheme';
+import { router } from 'expo-router';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const ShieldImage = require('@/assets/images/Moodi-Shield.webp');
+const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function Index() {
   return (
-    <View style={styles.container}>
-       <Image
-              source={require('../../../assets/images/Dreamy-Lavender-Cloud-Pattern.png')}
-              style={styles.backgroundImage}
-            />
-      <Text style={styles.header}>✧Moodi✧</Text>
-      <Text style={styles.text}>Enable Focus Mode for Your Child</Text> 
-
+    <SafeAreaView style={styles.container}>
       <Image
-        source={require('../../../assets/images/Moodi-Shield.webp')} //image of moodi
-        style={styles.image}
+        source={BackgroundImage}
+        style={styles.backgroundImage}
+        resizeMode="cover"
       />
+
+      <MoodiHeader
+        title="Enable Focus Mode"
+        backTo="/Moodi_focus_front_end"
+      />
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
+        <View style={styles.imageContainer}>
+          <ImageViewer imgSource={ShieldImage} />
+        </View>
 
         <Text style={styles.expText}>
             Child’s Device{'\n'}
             Focus Mode is <Text style={styles.off}>OFF</Text> 
         </Text>
 
-      <Pressable onPress={() => router.navigate("./focus_mode")} style={({pressed}) => [styles.Button1, pressed && styles.pressed]}>
-        <Text style={styles.ButtonText}>Turn On Focus Mode</Text> 
-      </Pressable>
+        <MoodiButton
+          label="Turn On Focus Mode"
+          variant="primary"
+          style={styles.button}
+          onPress={() => router.navigate('/Moodi_focus_front_end/focus_mode')}
+        />
+      </ScrollView>
 
-      <View style={styles.bottomNav}>
+      <BottomNav />
 
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../")}
-        >
-          <Text style={styles.navIcon}>⌂</Text>
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../explore")}
-        >
-          <Text style={styles.navIcon}>◉</Text>
-          <Text style={styles.navText}>Explore</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination")}
-        >
-          <Text style={styles.navIcon}>✓</Text>
-          <Text style={styles.navText}>Moodi</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination/choose-task")}
-        >
-          <Text style={styles.navIcon}>☑</Text>
-          <Text style={styles.navText}>Tasks</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination/progress")}
-        >
-          <Text style={styles.navIcon}>▥</Text>
-          <Text style={styles.navText}>Progress</Text>
-        </Pressable>
-
-      </View>
-
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#30205D',
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: MOODI_THEME.colors.bgDeep,
   },
   backgroundImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: MOODI_THEME.colors.bgDeep,
   },
-  image: {
-    width: 350,
-    height: 350,
+  scrollView: {
+    width: '100%',
+    flex: 1,
+  },
+  contentWrapper: {
+    flexGrow: 1,
+    width: '100%',
+    alignSelf: 'center',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
+    paddingBottom: 24,
+  },
+  imageContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 20,
   },
-  header: {
-    color: "#D58BF3",
+  expText: {
+    color: MOODI_THEME.colors.pillText,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 10,
+    fontSize: MOODI_THEME.typography.button,
+    fontWeight: 'bold',
     textAlign: 'center',
-  },
-  text: {
-    color: "#fff",
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 70,
-    textAlign: 'center',
-  },
-  Button1: {
-    backgroundColor: '#6A0DAD',
-    padding: 15,
-    borderRadius: 5,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
     borderWidth: 1,
-    width: '60%',
-    alignItems: 'center',
-    borderColor: '#FFD700',
-    marginTop: 20,
-    marginBottom: 55,
+    padding: MOODI_THEME.spacing.cardPadding,
+    backgroundColor: MOODI_THEME.colors.pillBg,
+    borderRadius: MOODI_THEME.radius.cardCompact,
+    marginBottom: 16,
   },
-  pressed: {
-    opacity: 0.5
-  },
-  ButtonText: {
-    color: '#fff',
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: 'center',
-  },
-    expText: {
-    color: '#26165A',
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: 'center',
-    borderColor: '#F3E4FF',
-    borderWidth: 1,
-    padding: 10,
-    backgroundColor: '#DFC4FB',
-    borderRadius: 5,
-  },
-    off: {
+  off: {
     color: '#FF0000',
     fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: MOODI_THEME.typography.button,
+    fontWeight: 'bold',
   },
-    bottomNav: {
-    position: 'absolute',
-    bottom: 20,
-    left: 16,
-    right: 16,
-    backgroundColor: '#2A093F',
-    borderRadius: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderWidth: 1,
-    borderColor: '#A64AE4',
-  },
-
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-
-  navIcon: {
-    color: '#FFFFFF',
-    fontSize: 22,
-  },
-
-  navText: {
-    color: '#E3CFEA',
-    fontSize: 10,
-    marginTop: 3,
-    textAlign: 'center',
+  button: {
+    width: '75%',
+    marginTop: 14,
   },
 });

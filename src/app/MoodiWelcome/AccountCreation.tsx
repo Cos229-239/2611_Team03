@@ -1,4 +1,4 @@
-﻿import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -6,15 +6,11 @@ import { router } from 'expo-router';
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
 import BottomNav from '@/components/BottomNav';
-// Hey Elias, I didn't want to change your code, so I left this commented out for you.
-// If you uncomment the 3 lines marked below (and remove these notes), it will save the email in moodiBrain and sync it with Settings:
-// import { useAppState } from '../../moodiBrain/useAppState';
 
 const PlaceholderImage = require('@/assets/images/mascot-account.png');
+const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function AccountCreation() {
-  // ...and uncomment this line:
-  // const { updateUserProfile } = useAppState();
   const [email, setEmail] = useState('');          // This block of code creates a state variable called email and a function called setEmail to update the value of email. The initial value of email is an empty string. This allows the app to store and manage the user's email input in the account creation form.
   const [password, setPassword] = useState('');    // This block of code creates a state variable called password and a function called setPassword to update the value of password. The initial value of password is an empty string. This allows the app to store and manage the user's password input in the account creation form.
 
@@ -27,17 +23,20 @@ export default function AccountCreation() {
       }
       return;
     }
-    // ...and uncomment this line to save the entered email into moodiBrain & Settings:
-    // updateUserProfile({ userEmail: email });
-    router.replace('/MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
+    router.replace('./MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
   }
   return (
     <SafeAreaView style={styles.container}>
+      <Image
+        source={BackgroundImage}
+        style={styles.backgroundImage}
+        resizeMode="cover"
+      />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
-        <Text style={styles.subtitle}>Moodi</Text>
+        <Text style={styles.subtitle}>✧Moodi✧</Text>
         <View style={styles.divider} />
         <Text style={styles.title}>Create Your Account</Text>
 
@@ -78,7 +77,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#24003D',
-    alignItems: 'center', // Centers the content horizontally
+  },
+  backgroundImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#24003D',
   },
   headerContainer: {
     width: '100%',
@@ -88,14 +96,14 @@ const styles = StyleSheet.create({
   },
   title: {               //styles the title text on the screen
     color: '#fff',     
-    fontSize: 40,         // Increase or decrease this number to adjust text size
+    fontSize: Platform.select({ web: 48, default: 32 }),         // Increase or decrease this number to adjust text size
     fontWeight: 'bold',
   },
   subtitle: {                  //styles the subtitle text on the screen
-    color: '#fff',
+    color: '#D58BF3',
     fontSize: 30,
     fontWeight: 'bold',
-    marginTop: 16,
+    marginTop: Platform.select({ web: 16, default: 0 }),   // Adds breathing room below the subtitle text
   },
   scrollView: {
     width: '100%',
@@ -116,6 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
+    transform: Platform.select({ web: [], default: [{ scale: .80}] }),
 
   },
   formContainer: {        //styles the form container to be centered and aligned properly
@@ -140,7 +149,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#5F2185',
     borderRadius: 16,
     paddingHorizontal: 16,
-    width: '65%',
+    width: '75%',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -148,6 +157,6 @@ const styles = StyleSheet.create({
     width: '50%',
     height: 2,
     backgroundColor: '#6A0DAD',
+    marginBottom: Platform.select({ web: 0, default: 20 }),
   },
 });
-
