@@ -36,7 +36,7 @@ export default function AccountCreation() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
-        <Text style={styles.subtitle}>Moodi</Text>
+        <Text style={styles.subtitle}>✧Moodi✧</Text>
         <View style={styles.divider} />
         <Text style={styles.title}>Create Your Account</Text>
 
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   subtitle: {                  //styles the subtitle text on the screen
-    color: '#fff',
+    color: '#D58BF3',
     fontSize: 30,
     fontWeight: 'bold',
     marginTop: Platform.select({ web: 16, default: 0 }),   // Adds breathing room below the subtitle text
