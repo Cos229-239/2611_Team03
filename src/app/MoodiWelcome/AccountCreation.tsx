@@ -1,4 +1,4 @@
-import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+﻿import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -6,10 +6,15 @@ import { router } from 'expo-router';
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
 import BottomNav from '@/components/BottomNav';
+// Hey Elias, I didn't want to change your code, so I left this commented out for you.
+// If you uncomment the 3 lines marked below (and remove these notes), it will save the email in moodiBrain and sync it with Settings:
+// import { useAppState } from '../../moodiBrain/useAppState';
 
 const PlaceholderImage = require('@/assets/images/mascot-account.png');
 
 export default function AccountCreation() {
+  // ...and uncomment this line:
+  // const { updateUserProfile } = useAppState();
   const [email, setEmail] = useState('');          // This block of code creates a state variable called email and a function called setEmail to update the value of email. The initial value of email is an empty string. This allows the app to store and manage the user's email input in the account creation form.
   const [password, setPassword] = useState('');    // This block of code creates a state variable called password and a function called setPassword to update the value of password. The initial value of password is an empty string. This allows the app to store and manage the user's password input in the account creation form.
 
@@ -22,6 +27,8 @@ export default function AccountCreation() {
       }
       return;
     }
+    // ...and uncomment this line to save the entered email into moodiBrain & Settings:
+    // updateUserProfile({ userEmail: email });
     router.replace('/MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
   }
   return (
@@ -143,3 +150,4 @@ const styles = StyleSheet.create({
     backgroundColor: '#6A0DAD',
   },
 });
+
