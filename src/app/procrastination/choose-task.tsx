@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   Alert,
   Image,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { useAppState } from '../../moodiBrain/useAppState';
 
 type Task = {
   id: number;
@@ -34,6 +35,7 @@ const tasks: Task[] = [
 const customTaskId = 99;
 
 export default function ChooseTaskScreen() {
+  const { setActiveBreakDownTask } = useAppState();
   const [selectedTask, setSelectedTask] = useState(1);
   const [customMode, setCustomMode] = useState(false);
   const [customTask, setCustomTask] = useState('');
@@ -69,6 +71,7 @@ export default function ChooseTaskScreen() {
 
   const continueToBreakdown = () => {
     if (!canContinue) return;
+    setActiveBreakDownTask(selectedTaskName || 'My Task');
 
     router.push({
       pathname: '/procrastination/progress',
@@ -569,3 +572,4 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
 });
+

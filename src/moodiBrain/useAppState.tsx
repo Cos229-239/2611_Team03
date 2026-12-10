@@ -85,7 +85,9 @@ interface AppState {
   currentRole: FamilyRole;      // Active view mode ('child' or 'parent')
   tasks: Task[];                // Full list of family tasks across all dates
   selectedDate: string;
-  userProfile: { displayName: string; userEmail: string };         // 'YYYY-MM-DD' date currently highlighted on the calendar
+  userProfile: { displayName: string; userEmail: string };
+  progressPhotos: { before: string; after: string };
+  activeBreakDownTask: string;         // 'YYYY-MM-DD' date currently highlighted on the calendar
   petSync: PetRewardSync;       // Shared treat wallet, streak count, and mood sync for Mochi
   petStats: PetStats;           // Detailed 0-100 health, happiness, energy, and bond stats
 
@@ -93,6 +95,9 @@ interface AppState {
   setCurrentRole: (role: FamilyRole) => void;
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
+  saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
+  setActiveBreakDownTask: (title: string) => void;
+  awardBonusTreats: (treats: number) => void;
   addTask: (newTask: {
     title: string;
     description?: string;
@@ -119,6 +124,8 @@ export const useAppState = create<AppState>((set) => ({
   tasks: INITIAL_TASKS,
   selectedDate: getTodayISO(),
   userProfile: { displayName: 'Mochi Explorer', userEmail: 'family@moodi.app' },
+  progressPhotos: { before: '', after: '' },
+  activeBreakDownTask: 'Clean My Desk',
   petSync: {
     treatsBalance: 3,
     happinessLevel: STARTING_STATS.happiness,
@@ -241,6 +248,9 @@ export const useAppState = create<AppState>((set) => ({
     }),
 
   // Direct hook for triggering any custom pet stat event (overdue task, rest, snack, etc.)
+  saveProgressPhoto: (slot, uri) => set((state) => ({ progressPhotos: { ...state.progressPhotos, [slot]: uri } })),
+  setActiveBreakDownTask: (title) => set({ activeBreakDownTask: title.trim() || 'Clean My Desk' }),
+  awardBonusTreats: (treats) => set((state) => { if (treats <= 0) return state; const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' }); return { petStats: nextStats, petSync: { ...state.petSync, treatsBalance: state.petSync.treatsBalance + treats, happinessLevel: nextStats.happiness, isStreakActive: true } }; }),
   triggerPetEvent: (event) =>
     set((state) => {
       const nextStats = applyEvent(state.petStats, event);
@@ -253,4 +263,5 @@ export const useAppState = create<AppState>((set) => ({
       };
     }),
 }));
+
 

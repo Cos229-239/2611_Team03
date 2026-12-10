@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { router } from 'expo-router';
+import { useAppState } from '../../moodiBrain/useAppState';
 
 import {
 View,
@@ -11,6 +12,7 @@ ScrollView,
 } from 'react-native';
 
 export default function ProgressScreen() {
+const { activeBreakDownTask, awardBonusTreats } = useAppState();
 const [steps, setSteps] = useState([
 { id: 1, label: 'Open Project File', complete: true },
 { id: 2, label: 'Read Instructions', complete: false },
@@ -41,7 +43,7 @@ const progressPercent = completedCount / steps.length;
 const toggleStep = (id: number) => {
 setSteps((currentSteps) =>
 currentSteps.map((step) =>
-step.id === id ? { ...step, complete: !step.complete } : step
+step.id === id ? (() => { if (!step.complete) awardBonusTreats(1); return { ...step, complete: !step.complete }; })() : step
 )
 );
 };
@@ -53,7 +55,7 @@ return (
         style={styles.backButton}
         onPress={() => router.push('/procrastination/choose-task')}
     >
-        <Text style={styles.backButtonText}>⬅️ Back</Text>
+        <Text style={styles.backButtonText}>â¬…ï¸ Back</Text>
     </Pressable>
 
 <Text style={styles.title}>Break It Down</Text>
@@ -65,9 +67,7 @@ resizeMode="contain"
 />
 
 <View style={styles.selectedTask}>
-<Text style={styles.selectedTaskText}>
-💻 Finish School Project
-</Text>
+<Text style={styles.selectedTaskText}>🎯 {activeBreakDownTask}</Text>
 </View>
 
 <View style={styles.stepList}>
@@ -81,7 +81,7 @@ step.complete && styles.completedStep,
 onPress={() => toggleStep(step.id)}
 >
 <Text style={styles.checkbox}>
-{step.complete ? '✅' : '⬜'}
+{step.complete ? 'âœ…' : 'â¬œ'}
 </Text>
 
 <Text style={styles.stepText}>
@@ -109,12 +109,12 @@ styles.progressFill,
     onPress={() => router.push('/procrastination')}
     >
         <Text style={styles.continueButtonText}>
-            {'continue to next step ➡️'}
+            {'continue to next step âž¡ï¸'}
         </Text>
     </Pressable>
 
 <Text style={styles.encouragement}>
-🏆 Great start! Your pet is cheering you on!
+ðŸ† Great start! Your pet is cheering you on!
 </Text>
 
 <Pressable
@@ -123,8 +123,8 @@ onPress={startTimer}
 >
 <Text style={styles.timerButtonText}>
 {timerRunning
-? `⏱️ ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
-: '⏱️ Start 2-Minute Timer'}
+? `â±ï¸ ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
+: 'â±ï¸ Start 2-Minute Timer'}
 </Text>
 </Pressable>
 </View>

@@ -1,8 +1,11 @@
+﻿import { useAppState } from '../../moodiBrain/useAppState';
 import { router } from "expo-router";
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 export default function Index() {
+  const { awardBonusTreats } = useAppState();
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
 
@@ -11,11 +14,16 @@ export default function Index() {
 
     if (secondsLeft <= 0) {
       setTimerRunning(false);
+      if (elapsedSeconds >= 60) {
+        awardBonusTreats(Math.max(1, Math.floor(elapsedSeconds / 60)));
+        setElapsedSeconds(0);
+      }
       return;
     }
 
     const timer = setTimeout(() => {
       setSecondsLeft((seconds) => seconds - 1);
+      setElapsedSeconds((elapsed) => elapsed + 1);
     }, 1000);
 
     return () => clearTimeout(timer);
@@ -29,6 +37,10 @@ export default function Index() {
   };
 
   const endTimerEarly = () => {
+    if (elapsedSeconds >= 60) {
+      awardBonusTreats(Math.max(1, Math.floor(elapsedSeconds / 60)));
+      setElapsedSeconds(0);
+    }
     setTimerRunning(false);
     setSecondsLeft(0);
   };
@@ -246,3 +258,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+

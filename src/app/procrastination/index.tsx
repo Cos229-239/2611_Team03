@@ -1,4 +1,4 @@
-import React, { useState, useRef as useCameraRef } from 'react';
+﻿import React, { useState, useRef as useCameraRef } from 'react';
 import {
     Image as ProgressPhoto,
     View,
@@ -10,8 +10,10 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useAppState } from '../../moodiBrain/useAppState';
 
 export default function ProcrastinationScreen() {
+const { progressPhotos, saveProgressPhoto, activeBreakDownTask, awardBonusTreats } = useAppState();
 const [steps, setSteps] = useState([
 { id: 1, label: 'Clear 3 items', complete: true },
 { id: 2, label: 'Put books away', complete: false },
@@ -23,9 +25,7 @@ const completedCount = steps.filter((step) => step.complete).length;
 const toggleStep = (id: number) => {
 setSteps((currentSteps) =>
 currentSteps.map((step) =>
-step.id === id
-? { ...step, complete: !step.complete }
-: step
+step.id === id ? (() => { if (!step.complete) awardBonusTreats(1); return { ...step, complete: !step.complete }; })() : step
 )
 );
 };
@@ -33,7 +33,7 @@ step.id === id
 const cameraRef = useCameraRef<CameraView>(null);
 const [permission, requestPermission] = useCameraPermissions();
 const [photoSlot, setPhotoSlot] = useState<'before' | 'after'| null>(null);
-const [photos, setPhotos] = useState({ before: '', after: '' });
+const photos = progressPhotos;
 const [cameraReady, setCameraReady] = useState(false);
 const [photoMessage, setPhotoMessage] = useState('');
 
@@ -65,7 +65,7 @@ const takeProgressPhoto = async () => {
 
         if (!picture?.uri) throw new Error('No photo captured');
 
-        setPhotos((current) => ({...current, [photoSlot]: picture.uri }));
+        saveProgressPhoto(photoSlot, picture.uri);
         setPhotoSlot(null);
         setPhotoMessage('');
     } catch {
@@ -82,13 +82,13 @@ showsVerticalScrollIndicator={false}
 {/* TOP HEADER */}
 <View style={styles.topRow}>
 <Pressable style={styles.circleButton}>
-<Text style={styles.circleIcon}>☰</Text>
+<Text style={styles.circleIcon}>â˜°</Text>
 </Pressable>
 
-<Text style={styles.logo}>♡ Moodi</Text>
+<Text style={styles.logo}>â™¡ Moodi</Text>
 
 <Pressable style={styles.circleButton}>
-<Text style={styles.circleIcon}>🔔</Text>
+<Text style={styles.circleIcon}>ðŸ””</Text>
 </Pressable>
 </View>
 
@@ -97,19 +97,19 @@ showsVerticalScrollIndicator={false}
 <Text style={styles.heroTitle}>Feeling Stuck?</Text>
 
 <Text style={styles.heroSubtitle}>
-Let’s break it down, one small step at a time.
+Letâ€™s break it down, one small step at a time.
 </Text>
 
 <View style={styles.heroScene}>
-<Text style={styles.moodiCharacter}>😟</Text>
+<Text style={styles.moodiCharacter}>ðŸ˜Ÿ</Text>
 
 <View style={styles.heroSpeech}>
 <Text style={styles.heroSpeechText}>
-Mochi is ready to help! 💜
+Mochi is ready to help! ðŸ’œ
 </Text>
 </View>
 
-<Text style={styles.mochiCharacter}>🩷</Text>
+<Text style={styles.mochiCharacter}>ðŸ©·</Text>
 </View>
 </View>
 
@@ -123,17 +123,15 @@ router.push('/procrastination/choose-task')
 <View>
 <Text style={styles.smallLabel}>MY TASK</Text>
 
-<Text style={styles.taskTitle}>
-Clean My Desk
-</Text>
+<Text style={styles.taskTitle}>{activeBreakDownTask}</Text>
 </View>
 
-<Text style={styles.chevron}>⌄</Text>
+<Text style={styles.chevron}>âŒ„</Text>
 </Pressable>
 
 {/* ESSAY / PROJECT MODE INFO */}
 <View style={styles.modeCard}>
-<Text style={styles.modeIcon}>📖</Text>
+<Text style={styles.modeIcon}>ðŸ“–</Text>
 
 <Text style={styles.modeText}>
 Homework mode: Mochi can react as you complete each real step.
@@ -143,7 +141,7 @@ Homework mode: Mochi can react as you complete each real step.
 {/* PROOF OF PROGRESS */}
 <View style={styles.sectionCard}>
 <View style={styles.sectionHeadingRow}>
-<Text style={styles.sectionIcon}>📷</Text>
+<Text style={styles.sectionIcon}>ðŸ“·</Text>
 
 <View>
 <Text style={styles.sectionTitle}>
@@ -161,7 +159,7 @@ Show your real progress to earn rewards.
 <Text style={styles.photoLabel}>Before</Text>
 
 <Text style={styles.photoEmoji}>
-📚📝🗑️
+ðŸ“šðŸ“ðŸ—‘ï¸
 </Text>
 
 <Text style={styles.photoDescription}>
@@ -169,13 +167,13 @@ Cluttered
 </Text>
 </View>
 
-<Text style={styles.photoArrow}>→</Text>
+<Text style={styles.photoArrow}>â†’</Text>
 
 <View style={styles.photoBox}>
 <Text style={styles.photoLabel}>After</Text>
 
 <Text style={styles.photoEmoji}>
-✨📚✨
+âœ¨ðŸ“šâœ¨
 </Text>
 
 <Text style={styles.photoDescription}>
@@ -193,7 +191,7 @@ const label = slot === 'before' ? 'Before' : 'After';
 return (
 <View key={slot} style={{ flex: 1 }}>
 <Text style={styles.scanNote}>
-{slot === 'before' ? 'Before · Cluttered desk' : 'After · Cleared desk'}
+{slot === 'before' ? 'Before Â· Cluttered desk' : 'After Â· Cleared desk'}
 </Text>
 
 {photos[slot] ? (
@@ -252,7 +250,7 @@ setPhotoMessage('');
 {/* SMALL STEPS */}
 <View style={styles.sectionCard}>
 <View style={styles.sectionHeadingRow}>
-<Text style={styles.sectionIcon}>☑️</Text>
+<Text style={styles.sectionIcon}>â˜‘ï¸</Text>
 
 <Text style={styles.sectionTitle}>
 Small Steps
@@ -269,7 +267,7 @@ step.complete && styles.stepComplete,
 onPress={() => toggleStep(step.id)}
 >
 <Text style={styles.stepCheck}>
-{step.complete ? '✅' : '○'}
+{step.complete ? 'âœ…' : 'â—‹'}
 </Text>
 
 <Text style={styles.stepText}>
@@ -285,7 +283,7 @@ router.push('/procrastination/choose-task')
 }
 >
 <Text style={styles.breakDownText}>
-Break It Down →
+Break It Down â†’
 </Text>
 </Pressable>
 </View>
@@ -294,7 +292,7 @@ Break It Down →
 <View style={styles.rewardCard}>
 <View style={styles.rewardHeader}>
 <Text style={styles.rewardTitle}>
-🎁 Reward Progress
+ðŸŽ Reward Progress
 </Text>
 
 <Text style={styles.rewardCount}>
@@ -328,7 +326,7 @@ Complete 1 real step
 </View>
 
 <View style={styles.snackBox}>
-<Text style={styles.snackEmoji}>🫐🍓</Text>
+<Text style={styles.snackEmoji}>ðŸ«ðŸ“</Text>
 
 <Text style={styles.snackLabel}>
 Next Snack
@@ -343,7 +341,7 @@ Berry Bites
 
 {/* MOTIVATION */}
 <View style={styles.motivationCard}>
-<Text style={styles.motivationHeart}>♡</Text>
+<Text style={styles.motivationHeart}>â™¡</Text>
 
 <Text style={styles.motivationText}>
 The more you actually complete in real life,
@@ -357,7 +355,7 @@ the more rewards you earn!
 style={styles.navItem}
 onPress={() => router.push('/tasks/calendar-view')}
 >
-<Text style={styles.navIcon}>⌂</Text>
+<Text style={styles.navIcon}>âŒ‚</Text>
 <Text style={styles.navText}>Home</Text>
 </Pressable>
 
@@ -365,12 +363,12 @@ onPress={() => router.push('/tasks/calendar-view')}
 style={styles.navItem}
 onPress={() => router.push('/procrastination')}
 >
-<Text style={styles.navIcon}>◉</Text>
+<Text style={styles.navIcon}>â—‰</Text>
 <Text style={styles.navText}>Explore</Text>
 </Pressable>
 
 <View style={styles.activeNav}>
-<Text style={styles.activeNavIcon}>✓</Text>
+<Text style={styles.activeNavIcon}>âœ“</Text>
 <Text style={styles.activeNavText}>
 Procrastination
 </Text>
@@ -382,7 +380,7 @@ onPress={() =>
 router.push('/procrastination/choose-task')
 }
 >
-<Text style={styles.navIcon}>☑</Text>
+<Text style={styles.navIcon}>â˜‘</Text>
 <Text style={styles.navText}>Choose Task</Text>
 </Pressable>
 
@@ -392,7 +390,7 @@ onPress={() =>
 router.push('/procrastination/progress')
 }
 >
-<Text style={styles.navIcon}>▥</Text>
+<Text style={styles.navIcon}>â–¥</Text>
 <Text style={styles.navText}>Progress</Text>
 </Pressable>
 </View>
