@@ -1,4 +1,4 @@
-﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
+// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
   Image,
@@ -76,12 +76,15 @@ export default function CalendarTaskMainScreen() {
     petSync,
     petStats,
     completeTask,
+    undoCompleteTask,
     approveTask,
     feedPet,
     photoReview,
     approvePhotoReview,
     denyPhotoReview,
     setActiveBreakDownTask,
+    breakDownSteps,
+    progressPhotos,
   } = useAppState();
 
   // Toggles between focused Daily task list and full 7-day Weekly task list (no monthly view)
@@ -158,7 +161,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           <View style={styles.rewardPill}>
-            <Text style={styles.rewardText}>+{task.treatReward} ðŸª</Text>
+            <Text style={styles.rewardText}>+{task.treatReward} 🍪</Text>
           </View>
         </View>
 
@@ -190,9 +193,17 @@ export default function CalendarTaskMainScreen() {
         {/* Role-based completion or parent approval button */}
         <View style={styles.actionRow}>
           {isCompleted ? (
-            <View style={styles.doneBadge}>
-              <Text style={styles.doneBadgeText}>Completed</Text>
-            </View>
+            <>
+                <View style={styles.doneBadge}>
+                  <Text style={styles.doneBadgeText}>Completed</Text>
+                </View>
+                <Pressable
+                  style={styles.breakDownBtn}
+                  onPress={() => undoCompleteTask(task.id)}
+                >
+                  <Text style={styles.breakDownBtnText}>Undo</Text>
+                </Pressable>
+              </>
           ) : isPending ? (
             currentRole === 'parent' ? (
               <Pressable
@@ -202,23 +213,42 @@ export default function CalendarTaskMainScreen() {
                 <Text style={styles.approveBtnText}>Approve & Give Treats</Text>
               </Pressable>
             ) : (
-              <View style={styles.pendingBadge}>
-                <Text style={styles.pendingBadgeText}>Waiting on Parent Review</Text>
-              </View>
+              <>
+                  <View style={styles.pendingBadge}>
+                    <Text style={styles.pendingBadgeText}>Waiting on Parent Review</Text>
+                  </View>
+                  <Pressable
+                    style={styles.breakDownBtn}
+                    onPress={() => undoCompleteTask(task.id)}
+                  >
+                    <Text style={styles.breakDownBtnText}>Undo</Text>
+                  </Pressable>
+                </>
             )
           ) : (
             <>
               {/* Lets the user break down a task they're stuck on */}
               <Pressable
                 style={styles.breakDownBtn}
-                onPress={() =>
+                onPress={() => {
+                  setActiveBreakDownTask(task.title);
                   router.push({
                     pathname: '/procrastination/progress',
                     params: { task: task.title },
-                  })
-                }
+                  });
+                }}
               >
                 <Text style={styles.breakDownBtnText}>Break It Down</Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.breakDownBtn}
+                onPress={() => {
+                  setActiveBreakDownTask(task.title);
+                  router.push('/procrastination');
+                }}
+              >
+                <Text style={styles.breakDownBtnText}>Proof Photo</Text>
               </Pressable>
 
               <Pressable
@@ -291,10 +321,10 @@ export default function CalendarTaskMainScreen() {
               style={styles.mochiLeft}
               onPress={() => router.push('/(tabs)/PetOasis')}
             >
-              <Text style={styles.mochiFace}>(• â€¿ •)</Text>
+              <Text style={styles.mochiFace}>(• ‿ •)</Text>
               <View>
                 <Text style={styles.mochiName}>
-                  Mochi • {petSync.streakDays}d Streak  ›
+                  Mochi • {petSync.streakDays}d Streak  •
                 </Text>
                 <Text style={styles.mochiStatsText}>
                   Happy {petStats.happiness}% • Health {petStats.health}% • Energy {petStats.energy}%
@@ -310,7 +340,7 @@ export default function CalendarTaskMainScreen() {
               onPress={() => feedPet(3, 'PET_FED_FOOD')}
               disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
-              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} ðŸª)</Text>
+              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
             </Pressable>
           </MoodiCard>
           {/* Parent Notification: Child Progress Photo Review */}
@@ -422,7 +452,7 @@ export default function CalendarTaskMainScreen() {
                 onPress={() => setSelectedDate(shiftISODate(selectedDate, 7))}
                 style={styles.weekArrowBtn}
               >
-                <Text style={styles.weekArrowText}>›</Text>
+                <Text style={styles.weekArrowText}>‹</Text>
               </Pressable>
             </View>
 

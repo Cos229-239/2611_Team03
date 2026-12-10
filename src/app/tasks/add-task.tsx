@@ -1,5 +1,5 @@
-﻿// React Native Imports and color, navigation, and shared app state
-import React, { useState } from 'react';
+// React Native Imports and color, navigation, and shared app state
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useAppState } from '../../moodiBrain/useAppState';
 import { TaskEffort, calculateTimingFeel } from '../../dataPoints/moodiData';
 import BottomNav from '../../components/BottomNav';
@@ -35,6 +35,12 @@ const PERIODS: ('AM' | 'PM')[] = ['AM', 'PM'];
 
 // Add task screen and keeps track of user input
 export default function AddTaskScreen() {
+  const { editTaskId } = useLocalSearchParams<{ editTaskId?: string }>();
+  const editingId = typeof editTaskId === 'string' && editTaskId.length > 0 ? editTaskId : undefined;
+  const hydratedTaskIdRef = useRef<string | undefined>(undefined);
+  const { tasks, updateTask } = useAppState();
+  const existingTask = editingId ? tasks.find((t) => t.id === editingId) : undefined;
+  const isEditing = Boolean(existingTask);
   //pull active user role, date that user selected, and save function from zustand store
   const { currentRole, selectedDate, addTask } = useAppState();
 
@@ -50,6 +56,32 @@ export default function AddTaskScreen() {
   const [requiresReview, setRequiresReview] = useState(false);
   const [assignedTo, setAssignedTo] = useState<'kid-1' | 'parent-1'>(currentRole === 'parent' ? 'parent-1' : 'kid-1');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Pre-fill form fields once when opening an existing task for editing
+  useEffect(() => {
+    if (!existingTask || hydratedTaskIdRef.current === existingTask.id) return;
+    hydratedTaskIdRef.current = existingTask.id;
+    setTitle(existingTask.title);
+    setDescription(existingTask.description ?? '');
+    setEffort(existingTask.effort);
+    setRequiresReview(existingTask.requiresReview);
+    if (existingTask.assignedTo === 'kid-1' || existingTask.assignedTo === 'parent-1') {
+      setAssignedTo(existingTask.assignedTo);
+    }
+    if (existingTask.targetTime) {
+      const match = existingTask.targetTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (match) {
+        setHasTargetTime(true);
+        setSelectedHour(String(Number(match[1])));
+        setSelectedMinute(match[2]);
+        setSelectedPeriod(match[3].toUpperCase() as 'AM' | 'PM');
+      } else {
+        setHasTargetTime(false);
+      }
+    } else {
+      setHasTargetTime(false);
+    }
+  }, [existingTask]);
 
 //Makes sure user types a title, saves the new task to the store and goes back to the previous screen
 const handleSaveTask = () => {
@@ -83,7 +115,11 @@ return (
     {/* Top header with the screen title and Cancel button */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>
-              {currentRole === 'parent' ? 'Assign Family Task' : 'New Mochi Mission'}
+              {isEditing
+                ? 'Edit Task'
+                : currentRole === 'parent'
+                  ? 'Assign Family Task'
+                  : 'New Mochi Mission'}
             </Text>
             <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/tasks/calendar-view'))} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>Cancel</Text>

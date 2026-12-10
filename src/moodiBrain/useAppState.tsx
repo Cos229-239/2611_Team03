@@ -1,4 +1,4 @@
-﻿// Import Zustand's store builder to manage live app state across all screens
+// Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -119,6 +119,14 @@ const INITIAL_TASKS: Task[] = [
   },
 ];
 
+export interface BreakDownStepItem {
+  id: string;
+  title: string;
+  prompt: string;
+  photoUri: string;
+  complete: boolean;
+}
+
 export interface PhotoReviewItem {
   taskTitle: string;
   slot: 'before' | 'after';
@@ -136,6 +144,7 @@ interface AppState {
   selectedDate: string;
   userProfile: { displayName: string; userEmail: string };
   progressPhotos: { before: string; after: string };
+  breakDownSteps: BreakDownStepItem[];
   photoReview: PhotoReviewItem | null;
   activeBreakDownTask: string;         // 'YYYY-MM-DD' date currently highlighted on the calendar
   petSync: PetRewardSync;       // Shared treat wallet, streak count, and mood sync for Mochi
@@ -147,6 +156,11 @@ interface AppState {
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
+  saveBreakDownPhoto: (id: string, uri: string) => void;
+  toggleBreakDownStep: (id: string) => void;
+  addBreakDownStep: () => void;
+  removeBreakDownStep: (id: string) => void;
+  resetBreakDownSteps: () => void;
   approvePhotoReview: () => void;
   denyPhotoReview: () => void;
   setActiveBreakDownTask: (title: string) => void;
@@ -162,7 +176,22 @@ interface AppState {
     effort: TaskEffort;
     requiresReview?: boolean;
   }) => void;
+  updateTask: (
+    taskId: string,
+    updates: {
+      title?: string;
+      description?: string;
+      assignedTo?: string;
+      targetDate?: string;
+      targetTime?: string;
+      timingFeel?: TimingFeel;
+      effort?: TaskEffort;
+      estimatedMinutes?: number;
+      requiresReview?: boolean;
+    }
+  ) => void;
   completeTask: (taskId: string) => void;
+  undoCompleteTask: (taskId: string) => void;
   approveTask: (taskId: string) => void;
   feedPet: (
     treatsToFeed?: number,
@@ -180,6 +209,29 @@ export const useAppState = create<AppState>()(
   selectedDate: getTodayISO(),
   userProfile: { displayName: 'Mochi Explorer', userEmail: 'family@moodi.app' },
   progressPhotos: { before: '', after: '' },
+  breakDownSteps: [
+    {
+      id: 'step-1',
+      title: 'Easiest Part',
+      prompt: 'Start here: snap the easiest part for a quick 2-minute momentum win.',
+      photoUri: '',
+      complete: false,
+    },
+    {
+      id: 'step-2',
+      title: 'Clearest Middle Step',
+      prompt: 'Bridge step: snap what has to be done next to build toward the main task.',
+      photoUri: '',
+      complete: false,
+    },
+    {
+      id: 'step-3',
+      title: 'Hardest Part',
+      prompt: 'Final boss: snap the hardest part you will tackle once momentum is rolling.',
+      photoUri: '',
+      complete: false,
+    },
+  ],
   photoReview: null,
   activeBreakDownTask: 'Clean My Desk',
   petSync: {
@@ -217,6 +269,26 @@ export const useAppState = create<AppState>()(
       };
       return { tasks: [created, ...state.tasks] };
     }),
+
+  // Updates an existing task's details and recalculates its treat reward when effort changes
+  updateTask: (taskId, updates) =>
+    set((state) => ({
+      tasks: state.tasks.map((t) => {
+        if (t.id !== taskId) return t;
+        const nextEffort = updates.effort ?? t.effort;
+        return {
+          ...t,
+          ...updates,
+          title: updates.title !== undefined ? updates.title.trim() : t.title,
+          description:
+            updates.description !== undefined
+              ? updates.description.trim() || undefined
+              : t.description,
+          effort: nextEffort,
+          treatReward: EFFORT_TO_TREATS[nextEffort],
+        };
+      }),
+    })),
 
   // Marks a task complete (or holds it in 'pending-review' if a parent needs to check it first)
   completeTask: (taskId) =>
@@ -277,6 +349,29 @@ export const useAppState = create<AppState>()(
       };
     }),
 
+  // Reverts a 'completed' or 'pending-review' task back to 'in_progress' and refunds earned treats if completed
+  undoCompleteTask: (taskId) =>
+    set((state) => {
+      const target = state.tasks.find((t) => t.id === taskId);
+      if (!target || (target.progress !== 'completed' && target.progress !== 'pending-review')) {
+        return state;
+      }
+
+      const refundTreats = target.progress === 'completed' ? calculateEarnedTreats(target, state.tasks) : 0;
+      const nextProgress: Task['progress'] = 'planned';
+      const updatedTasks: Task[] = state.tasks.map((t) =>
+        t.id === taskId ? { ...t, progress: nextProgress } : t
+      );
+
+      return {
+        tasks: updatedTasks,
+        petSync: {
+          ...state.petSync,
+          treatsBalance: Math.max(0, state.petSync.treatsBalance - refundTreats),
+        },
+      };
+    }),
+
   // Spends treats from the wallet to feed Mochi and raise health/happiness/energy
   feedPet: (treatsToFeed = 1, feedType = 'PET_FED_FOOD') =>
     set((state) => {
@@ -305,6 +400,84 @@ export const useAppState = create<AppState>()(
     }),
 
   // Direct hook for triggering any custom pet stat event (overdue task, rest, snack, etc.)
+  saveBreakDownPhoto: (id, uri) =>
+    set((state) => {
+      const updatedSteps = state.breakDownSteps.map((step) =>
+        step.id === id ? { ...step, photoUri: uri } : step
+      );
+      const firstBefore =
+        updatedSteps.find((s) => s.photoUri)?.photoUri || state.progressPhotos.before;
+      return {
+        breakDownSteps: updatedSteps,
+        progressPhotos: { ...state.progressPhotos, before: firstBefore },
+      };
+    }),
+  toggleBreakDownStep: (id) =>
+    set((state) => {
+      const target = state.breakDownSteps.find((s) => s.id === id);
+      if (!target) return state;
+      const becomingComplete = !target.complete;
+      const updatedSteps = state.breakDownSteps.map((s) =>
+        s.id === id ? { ...s, complete: becomingComplete } : s
+      );
+      if (!becomingComplete) {
+        return { breakDownSteps: updatedSteps };
+      }
+      const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' });
+      return {
+        breakDownSteps: updatedSteps,
+        petStats: nextStats,
+        petSync: {
+          ...state.petSync,
+          treatsBalance: state.petSync.treatsBalance + 1,
+          happinessLevel: nextStats.happiness,
+          isStreakActive: true,
+        },
+      };
+    }),
+  addBreakDownStep: () =>
+    set((state) => {
+      const nextNum = state.breakDownSteps.length + 1;
+      const bridgePrompts = [
+        'Snap what needs to be cleared or prepped to reach the next step.',
+        'Take a photo of the next small spot you can finish in 2 minutes.',
+        'What is blocking the next part? Snap it so you can knock it out next.',
+        'Snap the final detail needed before taking your After Proof photo.',
+      ];
+      const prompt = bridgePrompts[(nextNum - 4) % bridgePrompts.length];
+      const newBridgeStep = {
+        id: `step-${Date.now()}`,
+        title: 'Next Bridge Step',
+        prompt,
+        photoUri: '',
+        complete: false,
+      };
+      const beforeFinal = state.breakDownSteps.slice(0, -1);
+      const finalStep = state.breakDownSteps[state.breakDownSteps.length - 1];
+      return {
+        breakDownSteps: finalStep
+          ? [...beforeFinal, newBridgeStep, finalStep]
+          : [newBridgeStep],
+      };
+    }),
+  removeBreakDownStep: (id) =>
+    set((state) => {
+      if (state.breakDownSteps.length <= 3) return state;
+      const updatedSteps = state.breakDownSteps.filter((s) => s.id !== id);
+      const firstBefore = updatedSteps.find((s) => s.photoUri)?.photoUri || '';
+      return {
+        breakDownSteps: updatedSteps,
+        progressPhotos: { ...state.progressPhotos, before: firstBefore },
+      };
+    }),
+  resetBreakDownSteps: () =>
+    set((state) => ({
+      breakDownSteps: state.breakDownSteps.slice(0, 3).map((s) => ({
+        ...s,
+        photoUri: '',
+        complete: false,
+      })),
+    })),
   saveProgressPhoto: (slot, uri) =>
     set((state) => {
       const nextPhotos = { ...state.progressPhotos, [slot]: uri };
@@ -323,7 +496,7 @@ export const useAppState = create<AppState>()(
           taskTitle: state.activeBreakDownTask,
           slot,
           photoUri: uri,
-          beforeUri: nextPhotos.before || undefined,
+          beforeUri: state.breakDownSteps.find((s) => s.photoUri)?.photoUri || nextPhotos.before || undefined,
           afterUri: nextPhotos.after || undefined,
           submittedAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
           status: 'pending',
@@ -400,6 +573,7 @@ export const useAppState = create<AppState>()(
         tasks: state.tasks,
         userProfile: state.userProfile,
         progressPhotos: state.progressPhotos,
+        breakDownSteps: state.breakDownSteps,
         photoReview: state.photoReview,
         activeBreakDownTask: state.activeBreakDownTask,
         petSync: state.petSync,
@@ -421,6 +595,9 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
+
 
 
 
