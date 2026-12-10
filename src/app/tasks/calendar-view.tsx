@@ -1,4 +1,4 @@
-// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
+﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
   Pressable,
@@ -140,7 +140,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           <View style={styles.rewardPill}>
-            <Text style={styles.rewardText}>+{task.treatReward} 🍪</Text>
+            <Text style={styles.rewardText}>+{task.treatReward} ðŸª</Text>
           </View>
         </View>
 
@@ -273,7 +273,7 @@ export default function CalendarTaskMainScreen() {
               style={styles.mochiLeft}
               onPress={() => router.push('/(tabs)/PetOasis')}
             >
-              <Text style={styles.mochiFace}>(• ‿ •)</Text>
+              <Text style={styles.mochiFace}>(• â€¿ •)</Text>
               <View>
                 <Text style={styles.mochiName}>
                   Mochi • {petSync.streakDays}d Streak  ›
@@ -292,7 +292,7 @@ export default function CalendarTaskMainScreen() {
               onPress={() => feedPet(1, 'PET_FED_FOOD')}
               disabled={petSync.treatsBalance === 0}
             >
-              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
+              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} ðŸª)</Text>
             </Pressable>
           </MoodiCard>
 
@@ -412,7 +412,7 @@ export default function CalendarTaskMainScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   safeArea: { flex: 1 },
-  scrollContent: { padding: 18, paddingBottom: 40, gap: 14 },
+  scrollContent: { width: '100%', maxWidth: MOODI_THEME.layout.maxContentWidth, alignSelf: 'center', padding: 18, paddingBottom: 40, gap: 14 },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -428,25 +428,25 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   roleBtn: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 },
-  roleBtnActive: { backgroundColor: 'MOODI_THEME.colors.navActivePill' },
+  roleBtnActive: { backgroundColor: MOODI_THEME.colors.navActivePill },
   roleBtnText: { color: '#c9a7ff', fontWeight: '600', fontSize: 13 },
   roleBtnTextActive: { color: '#ffffff' },
   mochiCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'MOODI_THEME.colors.cardBgHero',
+    backgroundColor: MOODI_THEME.colors.cardBgHero,
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
   },
   mochiLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   mochiFace: { fontSize: 22, color: '#ffc4dc', fontWeight: '700' },
   mochiName: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   mochiStatsText: { color: '#d8b4fe', fontSize: 11, marginTop: 2 },
   feedBtn: {
-    backgroundColor: 'MOODI_THEME.colors.gold',
+    backgroundColor: MOODI_THEME.colors.gold,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 12,
@@ -485,16 +485,16 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   modeBtn: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
-  modeBtnActive: { backgroundColor: 'MOODI_THEME.colors.primary' },
+  modeBtnActive: { backgroundColor: MOODI_THEME.colors.primary },
   modeBtnText: { color: '#ffffff', fontSize: 12, fontWeight: '600' },
   weekStrip: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderRadius: 16,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
   },
   dayPill: {
     alignItems: 'center',
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     borderRadius: 12,
   },
-  dayPillActive: { backgroundColor: 'MOODI_THEME.colors.navActivePill' },
+  dayPillActive: { backgroundColor: MOODI_THEME.colors.navActivePill },
   dayShort: { color: '#c9a7ff', fontSize: 11, fontWeight: '600' },
   dayNum: { color: '#ffffff', fontSize: 16, fontWeight: '700', marginTop: 2 },
   dayTextActive: { color: '#ffffff' },
@@ -514,18 +514,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addBtn: {
-    backgroundColor: 'MOODI_THEME.colors.navActivePill',
+    backgroundColor: MOODI_THEME.colors.navActivePill,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,
   },
   addBtnText: { color: '#ffffff', fontWeight: '700', fontSize: 13 },
   taskCard: {
-    backgroundColor: 'MOODI_THEME.colors.cardBg',
+    backgroundColor: MOODI_THEME.colors.cardBg,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     gap: 10,
   },
   taskCardCompleted: { opacity: 0.68 },
@@ -566,21 +566,21 @@ const styles = StyleSheet.create({
   breakDownBtn: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
   },
   breakDownBtnText: { color: '#E2D9F3', fontWeight: '700', fontSize: 13 },
   completeBtn: {
-    backgroundColor: 'MOODI_THEME.colors.success',
+    backgroundColor: MOODI_THEME.colors.success,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
   },
   completeBtnText: { color: '#052e16', fontWeight: '800', fontSize: 13 },
   approveBtn: {
-    backgroundColor: 'MOODI_THEME.colors.gold',
+    backgroundColor: MOODI_THEME.colors.gold,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -601,13 +601,14 @@ const styles = StyleSheet.create({
   },
   doneBadgeText: { color: '#6ee7b7', fontSize: 12, fontWeight: '700' },
   emptyCard: {
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
   },
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+

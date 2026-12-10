@@ -1,4 +1,4 @@
-// React Native Imports and color, navigation, and shared app state
+﻿// React Native Imports and color, navigation, and shared app state
 import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  scrollContent: {
+  scrollContent: { width: '100%', maxWidth: MOODI_THEME.layout.maxContentWidth, alignSelf: 'center',
     paddingHorizontal: 20,
     paddingBottom: 32,
     gap: 14,

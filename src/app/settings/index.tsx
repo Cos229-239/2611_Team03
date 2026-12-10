@@ -160,7 +160,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   gradient: { flex: 1 },
   safeArea: { flex: 1 },
-  scrollContent: {
+  scrollContent: { width: '100%', maxWidth: MOODI_THEME.layout.maxContentWidth, alignSelf: 'center',
     paddingHorizontal: MOODI_THEME.spacing.screenPadding,
     paddingBottom: 24,
     gap: 14,
@@ -254,3 +254,4 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
