@@ -15,7 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {router } from 'expo-router';
 import { useAppState } from '../../moodiBrain/useAppState';
-import { TaskEffort, TimingFeel } from '../../dataPoints/moodiData';
+import { TaskEffort, calculateTimingFeel } from '../../dataPoints/moodiData';
 import BottomNav from '../../components/BottomNav';
 import MoodiButton from '../../components/ui/MoodiButton';
 import { MOODI_THEME } from '../../theme/moodiTheme';
@@ -28,13 +28,6 @@ const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
   { level: 4, label: 'Max Effort', treats: 6 },
 ];
 
-// LOW-STRESS timing choices instead of strict deadlines for users focused on anxiety managment and stress reduction
-const FEEL_OPTIONS: { value: TimingFeel; label: string }[] = [
-  { value: 'flexible', label: 'Flexible' },
-  { value: 'on-time', label: 'On Time' },
-  { value: 'getting-tight!', label: 'Getting Tight!' },
-  { value: 'oops!', label: 'Oops!' },
-];
 
 // Add task screen and keeps track of user input
 export default function AddTaskScreen() {
@@ -46,7 +39,6 @@ export default function AddTaskScreen() {
   const [description, setDescription] =useState('');
   const [targetTime, setTargetTime] = useState('');
   const [effort, setEffort] = useState<TaskEffort>(1);
-  const [timingFeel, setTimingFeel] = useState<TimingFeel>('flexible');
   const [requiresReview, setRequiresReview] = useState(currentRole === 'parent');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -63,7 +55,7 @@ const handleSaveTask = () => {
     createdBy: currentRole,
     targetDate: selectedDate,
     targetTime,
-    timingFeel,
+    timingFeel: calculateTimingFeel(selectedDate, targetTime, effort),
     effort,
     requiresReview,
   });
@@ -154,25 +146,6 @@ return (
               })}
             </View>
 
-            {/* Low-stress timing feel pills */}
-            <Text style={styles.label}>Timing Feel</Text>
-            <View style={styles.optionGrid}>
-              {FEEL_OPTIONS.map((item) => {
-                const selected = timingFeel === item.value;
-                return (
-                  <Pressable
-                    key={item.value}
-                    onPress={() => setTimingFeel(item.value)}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
-                  >
-                    <Text style={[styles.optionTitle, selected && styles.optionTitleSelected]}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-
-            </View>
             {/* Parent approval toggle when assigning or reviewing tasks */}
             {currentRole === 'parent' ? (
               <View style={styles.switchRow}>
@@ -339,3 +312,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+

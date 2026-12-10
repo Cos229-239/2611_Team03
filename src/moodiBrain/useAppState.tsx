@@ -6,6 +6,7 @@ import {
   FamilyRole,
   TaskEffort,
   TimingFeel,
+  calculateTimingFeel,
   Task,
   PetRewardSync,
 } from '../dataPoints/moodiData';
@@ -107,7 +108,7 @@ interface AppState {
     createdBy: FamilyRole;
     targetDate: string;
     targetTime?: string;
-    timingFeel: TimingFeel;
+    timingFeel?: TimingFeel;
     effort: TaskEffort;
     requiresReview?: boolean;
   }) => void;
@@ -156,7 +157,7 @@ export const useAppState = create<AppState>()(
         createdBy: newTask.createdBy,
         targetDate: newTask.targetDate,
         targetTime: newTask.targetTime?.trim() || undefined,
-        timingFeel: newTask.timingFeel,
+        timingFeel: newTask.timingFeel ?? calculateTimingFeel(newTask.targetDate, newTask.targetTime, newTask.effort),
         effort: newTask.effort,
         treatReward: EFFORT_TO_TREATS[newTask.effort],
         requiresReview: Boolean(newTask.requiresReview),
@@ -282,3 +283,4 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
