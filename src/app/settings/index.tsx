@@ -157,7 +157,7 @@ export default function SettingsScreen() {
           </MoodiCard>
         </ScrollView>
 
-        <BottomNav activeTab="settings" />
+        <BottomNav />
       </SafeAreaView>
     </LinearGradient>
   );

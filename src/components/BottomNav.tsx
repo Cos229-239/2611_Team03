@@ -1,4 +1,4 @@
-// Unified bottom navigation bar wired to MOODI_THEME across all 5 core routes
+﻿// Unified bottom navigation bar wired to MOODI_THEME across core routes
 import React from 'react';
 import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,7 +9,6 @@ export type NavTab =
   | 'oasis'
   | 'sos'
   | 'focus'
-  | 'settings'
   | 'procrastination'
   | 'choose-task'
   | 'progress';
@@ -19,7 +18,7 @@ interface BottomNavProps {
 }
 
 const NAV_ITEMS: {
-  key: 'home' | 'oasis' | 'sos' | 'focus' | 'settings';
+  key: 'home' | 'oasis' | 'sos' | 'focus';
   label: string;
   icon: string;
   route: string;
@@ -35,7 +34,7 @@ const NAV_ITEMS: {
   {
     key: 'oasis',
     label: 'Oasis',
-    icon: '◉',
+    icon: '◎',
     route: '/PetOasis',
     matchPrefixes: ['/PetOasis', '/(tabs)/PetOasis'],
   },
@@ -53,19 +52,12 @@ const NAV_ITEMS: {
     route: '/Moodi_focus_front_end',
     matchPrefixes: ['/Moodi_focus_front_end'],
   },
-  {
-    key: 'settings',
-    label: 'Settings',
-    icon: '⚙',
-    route: '/settings',
-    matchPrefixes: ['/settings'],
-  },
 ];
 
 export default function BottomNav({ activeTab }: BottomNavProps) {
   const pathname = usePathname();
 
-  const normalizedTab: 'home' | 'oasis' | 'sos' | 'focus' | 'settings' | undefined =
+  const normalizedTab: 'home' | 'oasis' | 'sos' | 'focus' | undefined =
     activeTab === 'procrastination' || activeTab === 'choose-task' || activeTab === 'progress'
       ? 'sos'
       : activeTab;
@@ -180,4 +172,3 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-

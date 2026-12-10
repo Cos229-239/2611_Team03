@@ -1,4 +1,4 @@
-// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
+﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
   Image,
@@ -161,7 +161,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           <View style={styles.rewardPill}>
-            <Text style={styles.rewardText}>+{task.treatReward} 🍪</Text>
+            <Text style={styles.rewardText}>+{task.treatReward} ðŸª</Text>
           </View>
         </View>
 
@@ -181,8 +181,8 @@ export default function CalendarTaskMainScreen() {
 
           <Text style={styles.metaText}>
             Effort {task.effort}/4
-            {task.estimatedMinutes ? ` • ~${task.estimatedMinutes}m` : ''}
-            {task.targetTime ? ` • ${task.targetTime}` : ''}
+            {task.estimatedMinutes ? ` â€¢ ~${task.estimatedMinutes}m` : ''}
+            {task.targetTime ? ` â€¢ ${task.targetTime}` : ''}
           </Text>
 
           {task.requiresReview && !isCompleted ? (
@@ -279,7 +279,8 @@ export default function CalendarTaskMainScreen() {
               </Text>
             </View>
 
-            <View style={styles.roleSwitch}>
+                        <View style={styles.headerActions}>
+              <View style={styles.roleSwitch}>
               <Pressable
                 onPress={() => setCurrentRole('child')}
                 style={[
@@ -313,6 +314,16 @@ export default function CalendarTaskMainScreen() {
                 </Text>
               </Pressable>
             </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open Settings"
+                onPress={() => router.push('/settings' as any)}
+                style={styles.settingsBtn}
+              >
+                <Text style={styles.settingsBtnText}>⚙</Text>
+              </Pressable>
+            </View>
           </View>
 
           {/* Mochi Pet Status Card & Quick Treat Feeding Action */}
@@ -321,13 +332,13 @@ export default function CalendarTaskMainScreen() {
               style={styles.mochiLeft}
               onPress={() => router.push('/(tabs)/PetOasis')}
             >
-              <Text style={styles.mochiFace}>(• ‿ •)</Text>
+              <Text style={styles.mochiFace}>(â€¢ â€¿ â€¢)</Text>
               <View>
                 <Text style={styles.mochiName}>
-                  Mochi • {petSync.streakDays}d Streak  •
+                  Mochi â€¢ {petSync.streakDays}d Streak  â€¢
                 </Text>
                 <Text style={styles.mochiStatsText}>
-                  Happy {petStats.happiness}% • Health {petStats.health}% • Energy {petStats.energy}%
+                  Happy {petStats.happiness}% â€¢ Health {petStats.health}% â€¢ Energy {petStats.energy}%
                 </Text>
               </View>
             </Pressable>
@@ -340,7 +351,7 @@ export default function CalendarTaskMainScreen() {
               onPress={() => feedPet(3, 'PET_FED_FOOD')}
               disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
-              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
+              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} ðŸª)</Text>
             </Pressable>
           </MoodiCard>
           {/* Parent Notification: Child Progress Photo Review */}
@@ -441,7 +452,7 @@ export default function CalendarTaskMainScreen() {
                 onPress={() => setSelectedDate(shiftISODate(selectedDate, -7))}
                 style={styles.weekArrowBtn}
               >
-                <Text style={styles.weekArrowText}>‹</Text>
+                <Text style={styles.weekArrowText}>â€¹</Text>
               </Pressable>
               <Text style={styles.sectionTitle}>
                 {calendarMode === 'daily'
@@ -452,7 +463,7 @@ export default function CalendarTaskMainScreen() {
                 onPress={() => setSelectedDate(shiftISODate(selectedDate, 7))}
                 style={styles.weekArrowBtn}
               >
-                <Text style={styles.weekArrowText}>‹</Text>
+                <Text style={styles.weekArrowText}>â€¹</Text>
               </Pressable>
             </View>
 
@@ -582,11 +593,31 @@ const styles = StyleSheet.create({
   },
   appTitle: { color: '#ffffff', fontSize: 28, fontWeight: '800' },
   subtitle: { color: '#c9a7ff', fontSize: 13, marginTop: 2 },
+    headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   roleSwitch: {
     flexDirection: 'row',
     backgroundColor: 'rgba(255,255,255,0.1)',
     borderRadius: 999,
     padding: 3,
+  },
+  settingsBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+  },
+  settingsBtnText: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '700',
   },
   roleBtn: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 },
   roleBtnActive: { backgroundColor: MOODI_THEME.colors.navActivePill },
@@ -888,6 +919,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+
 
 
 
