@@ -37,13 +37,11 @@ export default function Index() {
             Focus Mode is <Text style={styles.off}>OFF</Text> 
         </Text>
 
-        <MoodiButton
-          label="Turn On Focus Mode"
-          variant="primary"
-          style={styles.button}
-          onPress={() => router.navigate('/Moodi_focus_front_end/focus_mode')}
-        />
-      </ScrollView>
+      <Button 
+        label="Turn On Focus Mode" 
+        theme="primary" 
+        onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode")} 
+      />
 
       <BottomNav />
     </SafeAreaView>

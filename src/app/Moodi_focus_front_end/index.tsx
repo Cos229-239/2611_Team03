@@ -12,11 +12,24 @@ const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.p
 
 export default function Index() {
   return (
-    <SafeAreaView style={styles.container}>
-      <Image
-        source={BackgroundImage}
-        style={styles.backgroundImage}
-        resizeMode="cover"
+    <View style={styles.container}>
+       <Image
+              source={require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png')}
+              style={styles.backgroundImage}
+            />
+      <View style={styles.headerWrapper}>
+              <MoodiHeader 
+                title="" 
+                backTo="/" 
+              />
+            </View>
+      <ImageViewer imgSource={require('@/assets/images/Moodi-mascot.png')} />
+
+       <MoodiButton 
+        label="I'm an Adult" 
+        variant="primary" 
+        style={styles.button}
+        onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode_starter")} 
       />
 
       <MoodiHeader

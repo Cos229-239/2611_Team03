@@ -59,7 +59,7 @@ export default function Index() {
   }
 
   if (targetRoute === '/(tabs)/PetOasis' && tutorial === '1') {
-    return <Redirect href={{ pathname: '/(tabs)/PetOasis', params: { tutorial: '1' } }} />;
+    return <Redirect href={{ pathname: './(tabs)/PetOasis', params: { tutorial: '1' } }} />;
   }
 
   return <Redirect href={targetRoute} />;
