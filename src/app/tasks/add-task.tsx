@@ -1,5 +1,5 @@
 // React Native Imports and color, navigation, and shared app state
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,9 +13,9 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useAppState } from '../../moodiBrain/useAppState';
-import { TaskEffort, TimingFeel } from '../../dataPoints/moodiData';
+import { TaskEffort, calculateTimingFeel } from '../../dataPoints/moodiData';
 import BottomNav from '../../components/BottomNav';
 import MoodiButton from '../../components/ui/MoodiButton';
 import { MOODI_THEME } from '../../theme/moodiTheme';
@@ -28,27 +28,60 @@ const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
   { level: 4, label: 'Max Effort', treats: 6 },
 ];
 
-// LOW-STRESS timing choices instead of strict deadlines for users focused on anxiety managment and stress reduction
-const FEEL_OPTIONS: { value: TimingFeel; label: string }[] = [
-  { value: 'flexible', label: 'Flexible' },
-  { value: 'on-time', label: 'On Time' },
-  { value: 'getting-tight!', label: 'Getting Tight!' },
-  { value: 'oops!', label: 'Oops!' },
-];
+
+const HOURS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+const MINUTES = ['00', '15', '30', '45'];
+const PERIODS: ('AM' | 'PM')[] = ['AM', 'PM'];
 
 // Add task screen and keeps track of user input
 export default function AddTaskScreen() {
+  const { editTaskId } = useLocalSearchParams<{ editTaskId?: string }>();
+  const editingId = typeof editTaskId === 'string' && editTaskId.length > 0 ? editTaskId : undefined;
+  const hydratedTaskIdRef = useRef<string | undefined>(undefined);
+  const { tasks, updateTask } = useAppState();
+  const existingTask = editingId ? tasks.find((t) => t.id === editingId) : undefined;
+  const isEditing = Boolean(existingTask);
   //pull active user role, date that user selected, and save function from zustand store
   const { currentRole, selectedDate, addTask } = useAppState();
 
   //Track the form inputs as user tpyues or taps options
   const [title, setTitle] = useState('');
   const [description, setDescription] =useState('');
-  const [targetTime, setTargetTime] = useState('');
+  const [hasTargetTime, setHasTargetTime] = useState(false);
+  const [selectedHour, setSelectedHour] = useState('4');
+  const [selectedMinute, setSelectedMinute] = useState('00');
+  const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>('PM');
+  const targetTime = hasTargetTime ? `${selectedHour}:${selectedMinute} ${selectedPeriod}` : '';
   const [effort, setEffort] = useState<TaskEffort>(1);
-  const [timingFeel, setTimingFeel] = useState<TimingFeel>('flexible');
-  const [requiresReview, setRequiresReview] = useState(currentRole === 'parent');
+  const [requiresReview, setRequiresReview] = useState(false);
+  const [assignedTo, setAssignedTo] = useState<'kid-1' | 'parent-1'>(currentRole === 'parent' ? 'parent-1' : 'kid-1');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Pre-fill form fields once when opening an existing task for editing
+  useEffect(() => {
+    if (!existingTask || hydratedTaskIdRef.current === existingTask.id) return;
+    hydratedTaskIdRef.current = existingTask.id;
+    setTitle(existingTask.title);
+    setDescription(existingTask.description ?? '');
+    setEffort(existingTask.effort);
+    setRequiresReview(existingTask.requiresReview);
+    if (existingTask.assignedTo === 'kid-1' || existingTask.assignedTo === 'parent-1') {
+      setAssignedTo(existingTask.assignedTo);
+    }
+    if (existingTask.targetTime) {
+      const match = existingTask.targetTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (match) {
+        setHasTargetTime(true);
+        setSelectedHour(String(Number(match[1])));
+        setSelectedMinute(match[2]);
+        setSelectedPeriod(match[3].toUpperCase() as 'AM' | 'PM');
+      } else {
+        setHasTargetTime(false);
+      }
+    } else {
+      setHasTargetTime(false);
+    }
+  }, [existingTask]);
 
 //Makes sure user types a title, saves the new task to the store and goes back to the previous screen
 const handleSaveTask = () => {
@@ -59,15 +92,15 @@ const handleSaveTask = () => {
   addTask({
     title,
     description,
-    assignedTo: 'kid-1', // This should be set to the appropriate user ID or name
+    assignedTo: currentRole === 'parent' ? assignedTo : 'kid-1',
     createdBy: currentRole,
     targetDate: selectedDate,
     targetTime,
-    timingFeel,
+    timingFeel: calculateTimingFeel(selectedDate, targetTime, effort),
     effort,
-    requiresReview,
+    requiresReview: assignedTo === 'parent-1' ? false : requiresReview,
   });
-router.back();
+if (router.canGoBack()) { router.back(); } else { router.replace('/tasks/calendar-view'); }
 };
 
 // Dark purple screen, top header, and task ttile box styling
@@ -82,9 +115,13 @@ return (
     {/* Top header with the screen title and Cancel button */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>
-              {currentRole === 'parent' ? 'Assign Family Task' : 'New Mochi Mission'}
+              {isEditing
+                ? 'Edit Task'
+                : currentRole === 'parent'
+                  ? 'Assign Family Task'
+                  : 'New Mochi Mission'}
             </Text>
-            <Pressable onPress={() => router.back()} style={styles.closeBtn}>
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/tasks/calendar-view'))} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>Cancel</Text>
             </Pressable>
           </View>
@@ -93,6 +130,56 @@ return (
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
+            {/* Parent assignee picker: assign to Myself (Adult) or Child */}
+            {currentRole === 'parent' ? (
+              <>
+                <Text style={styles.label}>Assign To</Text>
+                <View style={styles.optionGrid}>
+                  <Pressable
+                    onPress={() => {
+                      setAssignedTo('parent-1');
+                      setRequiresReview(false);
+                    }}
+                    style={[
+                      styles.optionCard,
+                      assignedTo === 'parent-1' && styles.optionCardSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        assignedTo === 'parent-1' && styles.optionTitleSelected,
+                      ]}
+                    >
+                      Myself (Parent)
+                    </Text>
+                    <Text style={styles.optionSub}>Adult schedule task</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => {
+                      setAssignedTo('kid-1');
+                      setRequiresReview(true);
+                    }}
+                    style={[
+                      styles.optionCard,
+                      assignedTo === 'kid-1' && styles.optionCardSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        assignedTo === 'kid-1' && styles.optionTitleSelected,
+                      ]}
+                    >
+                      Child (Explorer)
+                    </Text>
+                    <Text style={styles.optionSub}>Kids mission board</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+
             {/* Task title input and validation warning */}
             <Text style={styles.label}>
               {currentRole === 'parent' ? 'Task Title' : 'Mission Name'}
@@ -122,16 +209,72 @@ return (
               onChangeText={setDescription}
               multiline
             />
+            {/* Optional target time selector */}
+            <View style={styles.timeHeaderRow}>
+              <Text style={styles.label}>Target Time (Optional)</Text>
+              <Pressable
+                onPress={() => setHasTargetTime(!hasTargetTime)}
+                style={[styles.timeToggleBtn, hasTargetTime && styles.timeToggleBtnActive]}
+              >
+                <Text style={styles.timeToggleText}>
+                  {hasTargetTime ? targetTime : 'Anytime (Tap to set)'}
+                </Text>
+              </Pressable>
+            </View>
 
-            {/* Optional target time input */}
-            <Text style={styles.label}>Target Time (Optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., 4:30 PM"
-              placeholderTextColor="rgba(226, 217, 243, 0.45)"
-              value={targetTime}
-              onChangeText={setTargetTime}
-            />
+            {hasTargetTime ? (
+              <View style={styles.timePickerCard}>
+                <Text style={styles.timeGroupLabel}>Hour</Text>
+                <View style={styles.timePillRow}>
+                  {HOURS.map((hr) => {
+                    const active = selectedHour === hr;
+                    return (
+                      <Pressable
+                        key={hr}
+                        onPress={() => setSelectedHour(hr)}
+                        style={[styles.timePill, active && styles.timePillActive]}
+                      >
+                        <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                          {hr}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Text style={styles.timeGroupLabel}>Minute &amp; AM / PM</Text>
+                <View style={styles.timePillRow}>
+                  {MINUTES.map((min) => {
+                    const active = selectedMinute === min;
+                    return (
+                      <Pressable
+                        key={min}
+                        onPress={() => setSelectedMinute(min)}
+                        style={[styles.timePill, active && styles.timePillActive]}
+                      >
+                        <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                          :{min}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                  {PERIODS.map((per) => {
+                    const active = selectedPeriod === per;
+                    return (
+                      <Pressable
+                        key={per}
+                        onPress={() => setSelectedPeriod(per)}
+                        style={[styles.timePill, active && styles.timePillActive]}
+                      >
+                        <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                          {per}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             {/* Effort level pills showing how many treats Mochi earns */}
             <Text style={styles.label}>Effort & Treat Reward</Text>
             <View style={styles.optionGrid}>
@@ -154,27 +297,8 @@ return (
               })}
             </View>
 
-            {/* Low-stress timing feel pills */}
-            <Text style={styles.label}>Timing Feel</Text>
-            <View style={styles.optionGrid}>
-              {FEEL_OPTIONS.map((item) => {
-                const selected = timingFeel === item.value;
-                return (
-                  <Pressable
-                    key={item.value}
-                    onPress={() => setTimingFeel(item.value)}
-                    style={[styles.optionCard, selected && styles.optionCardSelected]}
-                  >
-                    <Text style={[styles.optionTitle, selected && styles.optionTitleSelected]}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-
-            </View>
             {/* Parent approval toggle when assigning or reviewing tasks */}
-            {currentRole === 'parent' ? (
+            {currentRole === 'parent' && assignedTo === 'kid-1' ? (
               <View style={styles.switchRow}>
                 <View style={styles.switchTextWrap}>
                   <Text style={styles.switchTitle}>Require Parent Approval</Text>
@@ -238,7 +362,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  scrollContent: {
+  scrollContent: { width: '100%', maxWidth: MOODI_THEME.layout.maxContentWidth, alignSelf: 'center',
     paddingHorizontal: 20,
     paddingBottom: 32,
     gap: 14,
@@ -300,6 +424,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 3,
   },
+  timeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  timeToggleBtn: {
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  timeToggleBtnActive: {
+    backgroundColor: MOODI_THEME.colors.cardBgHighlight,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
+  },
+  timeToggleText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  timePickerCard: {
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+  },
+  timeGroupLabel: {
+    color: MOODI_THEME.colors.textLabel,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  timePillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  timePill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  timePillActive: {
+    backgroundColor: MOODI_THEME.colors.navActivePill,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
+  },
+  timePillText: {
+    color: MOODI_THEME.colors.textLabel,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  timePillTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -339,3 +525,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+
+
+
+
+
+
+
+

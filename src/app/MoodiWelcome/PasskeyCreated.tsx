@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Image, Platform, StyleSheet, Text, View, } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, Text, View, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
@@ -17,9 +17,12 @@ export default function Index() {
         style={styles.backgroundImage}
         resizeMode="cover"
       /> 
-      <View style={styles.contentWrapper}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
         <Text style={styles.subtitle}>✧Moodi✧</Text>
-                <View style={styles.divider} />
+        <View style={styles.divider} />
         <Text style={styles.title}>Passkey Created!</Text>
         <Text style={styles.description}>Now every time you open the app you can use your passkey to sign in</Text>
         <View style={styles.imageContainer}>
@@ -32,7 +35,7 @@ export default function Index() {
             onPress={() => router.push('../Moodi_focus_front_end')} 
           />
         </View>
-      </View>
+      </ScrollView>
       <BottomNav />
     </SafeAreaView>
   );
@@ -58,7 +61,7 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     backgroundColor: '#24003D',
   },
   contentWrapper: {
-    flex: Platform.select({ web: undefined, default: 1 }),
+    flexGrow: Platform.select({ web: undefined, default: 1 }),
     width: '100%',
     maxWidth: Platform.select({ web: 700, default: 450 }),
     justifyContent: 'space-between',
@@ -67,13 +70,13 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     gap: Platform.select({ web:45, default: 0 }),
   },
   imageContainer: {
-    flex: Platform.select({ web: undefined, default: 1 }),
-    paddingTop: Platform.select({ web: 96, default: 25 }),
     transform: Platform.select({ web: [], default: [{ scale: .85}] }),
   },
   footerContainer: {
-    flex: Platform.select({ web: undefined, default: 1 / 3 }),
     alignItems: 'center',
+    width: '100%',
+    paddingTop: 8,
+    paddingBottom: 16,
   },
   title: {
     color: '#fff',
@@ -103,5 +106,9 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     marginBottom: 28,
     paddingHorizontal: 10,
     lineHeight: 22,
+  },
+  scrollView: {
+    width: '100%',
+    flex: 1,
   },
 });
