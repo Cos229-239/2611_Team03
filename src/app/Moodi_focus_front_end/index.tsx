@@ -1,6 +1,7 @@
 import BottomNav from '@/components/BottomNav';
 import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
+import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from 'expo-router';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
@@ -16,7 +17,10 @@ export default function Index() {
               source={BackgroundImage}
         style={styles.backgroundImage}
             />
-
+    <MoodiHeader
+        title="Are you an Adult or a Child?"
+        backTo="/"
+      />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
