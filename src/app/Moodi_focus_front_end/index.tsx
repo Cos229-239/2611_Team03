@@ -1,7 +1,6 @@
 import BottomNav from '@/components/BottomNav';
 import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
-import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from 'expo-router';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
@@ -12,30 +11,11 @@ const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.p
 
 export default function Index() {
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
        <Image
-              source={require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png')}
-              style={styles.backgroundImage}
+              source={BackgroundImage}
+        style={styles.backgroundImage}
             />
-      <View style={styles.headerWrapper}>
-              <MoodiHeader 
-                title="" 
-                backTo="/" 
-              />
-            </View>
-      <ImageViewer imgSource={require('@/assets/images/Moodi-mascot.png')} />
-
-       <MoodiButton 
-        label="I'm an Adult" 
-        variant="primary" 
-        style={styles.button}
-        onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode_starter")} 
-      />
-
-      <MoodiHeader
-        title="Adult or a Child?"
-        backTo="/"
-      />
 
       <ScrollView
         style={styles.scrollView}
@@ -61,6 +41,7 @@ export default function Index() {
       </ScrollView>
 
       <BottomNav />
+      
     </SafeAreaView>
   );
 }

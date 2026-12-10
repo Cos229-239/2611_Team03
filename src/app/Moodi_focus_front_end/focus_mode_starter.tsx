@@ -33,17 +33,20 @@ export default function Index() {
         </View>
 
         <Text style={styles.expText}>
-             Child’s Device{'\n'}
+            Child’s Device{'\n'}
             Focus Mode is <Text style={styles.off}>OFF</Text> 
         </Text>
 
-      <Button 
-        label="Turn On Focus Mode" 
-        theme="primary" 
-        onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode")} 
-      />
+        <MoodiButton
+          label="Turn On Focus Mode"
+          variant="primary"
+          style={styles.button}
+          onPress={() => router.navigate('/Moodi_focus_front_end/focus_mode')}
+        />
+      </ScrollView>
 
       <BottomNav />
+
     </SafeAreaView>
   );
 }
