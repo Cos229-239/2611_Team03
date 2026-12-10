@@ -29,6 +29,10 @@ const EFFORT_OPTIONS: { level: TaskEffort; label: string; treats: number }[] = [
 ];
 
 
+const HOURS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+const MINUTES = ['00', '15', '30', '45'];
+const PERIODS: ('AM' | 'PM')[] = ['AM', 'PM'];
+
 // Add task screen and keeps track of user input
 export default function AddTaskScreen() {
   //pull active user role, date that user selected, and save function from zustand store
@@ -37,7 +41,11 @@ export default function AddTaskScreen() {
   //Track the form inputs as user tpyues or taps options
   const [title, setTitle] = useState('');
   const [description, setDescription] =useState('');
-  const [targetTime, setTargetTime] = useState('');
+  const [hasTargetTime, setHasTargetTime] = useState(false);
+  const [selectedHour, setSelectedHour] = useState('4');
+  const [selectedMinute, setSelectedMinute] = useState('00');
+  const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>('PM');
+  const targetTime = hasTargetTime ? `${selectedHour}:${selectedMinute} ${selectedPeriod}` : '';
   const [effort, setEffort] = useState<TaskEffort>(1);
   const [requiresReview, setRequiresReview] = useState(currentRole === 'parent');
   const [errorMsg, setErrorMsg] = useState('');
@@ -114,16 +122,72 @@ return (
               onChangeText={setDescription}
               multiline
             />
+            {/* Optional target time selector */}
+            <View style={styles.timeHeaderRow}>
+              <Text style={styles.label}>Target Time (Optional)</Text>
+              <Pressable
+                onPress={() => setHasTargetTime(!hasTargetTime)}
+                style={[styles.timeToggleBtn, hasTargetTime && styles.timeToggleBtnActive]}
+              >
+                <Text style={styles.timeToggleText}>
+                  {hasTargetTime ? targetTime : 'Anytime (Tap to set)'}
+                </Text>
+              </Pressable>
+            </View>
 
-            {/* Optional target time input */}
-            <Text style={styles.label}>Target Time (Optional)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g., 4:30 PM"
-              placeholderTextColor="rgba(226, 217, 243, 0.45)"
-              value={targetTime}
-              onChangeText={setTargetTime}
-            />
+            {hasTargetTime ? (
+              <View style={styles.timePickerCard}>
+                <Text style={styles.timeGroupLabel}>Hour</Text>
+                <View style={styles.timePillRow}>
+                  {HOURS.map((hr) => {
+                    const active = selectedHour === hr;
+                    return (
+                      <Pressable
+                        key={hr}
+                        onPress={() => setSelectedHour(hr)}
+                        style={[styles.timePill, active && styles.timePillActive]}
+                      >
+                        <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                          {hr}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                <Text style={styles.timeGroupLabel}>Minute &amp; AM / PM</Text>
+                <View style={styles.timePillRow}>
+                  {MINUTES.map((min) => {
+                    const active = selectedMinute === min;
+                    return (
+                      <Pressable
+                        key={min}
+                        onPress={() => setSelectedMinute(min)}
+                        style={[styles.timePill, active && styles.timePillActive]}
+                      >
+                        <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                          :{min}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                  {PERIODS.map((per) => {
+                    const active = selectedPeriod === per;
+                    return (
+                      <Pressable
+                        key={per}
+                        onPress={() => setSelectedPeriod(per)}
+                        style={[styles.timePill, active && styles.timePillActive]}
+                      >
+                        <Text style={[styles.timePillText, active && styles.timePillTextActive]}>
+                          {per}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
             {/* Effort level pills showing how many treats Mochi earns */}
             <Text style={styles.label}>Effort & Treat Reward</Text>
             <View style={styles.optionGrid}>
@@ -273,6 +337,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 3,
   },
+  timeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  timeToggleBtn: {
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  timeToggleBtnActive: {
+    backgroundColor: MOODI_THEME.colors.cardBgHighlight,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
+  },
+  timeToggleText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  timePickerCard: {
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: 14,
+    padding: 12,
+    gap: 8,
+  },
+  timeGroupLabel: {
+    color: MOODI_THEME.colors.textLabel,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  timePillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  timePill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  timePillActive: {
+    backgroundColor: MOODI_THEME.colors.navActivePill,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
+  },
+  timePillText: {
+    color: MOODI_THEME.colors.textLabel,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  timePillTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -312,4 +438,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+
 
