@@ -47,7 +47,8 @@ export default function AddTaskScreen() {
   const [selectedPeriod, setSelectedPeriod] = useState<'AM' | 'PM'>('PM');
   const targetTime = hasTargetTime ? `${selectedHour}:${selectedMinute} ${selectedPeriod}` : '';
   const [effort, setEffort] = useState<TaskEffort>(1);
-  const [requiresReview, setRequiresReview] = useState(currentRole === 'parent');
+  const [requiresReview, setRequiresReview] = useState(false);
+  const [assignedTo, setAssignedTo] = useState<'kid-1' | 'parent-1'>(currentRole === 'parent' ? 'parent-1' : 'kid-1');
   const [errorMsg, setErrorMsg] = useState('');
 
 //Makes sure user types a title, saves the new task to the store and goes back to the previous screen
@@ -59,13 +60,13 @@ const handleSaveTask = () => {
   addTask({
     title,
     description,
-    assignedTo: 'kid-1', // This should be set to the appropriate user ID or name
+    assignedTo: currentRole === 'parent' ? assignedTo : 'kid-1',
     createdBy: currentRole,
     targetDate: selectedDate,
     targetTime,
     timingFeel: calculateTimingFeel(selectedDate, targetTime, effort),
     effort,
-    requiresReview,
+    requiresReview: assignedTo === 'parent-1' ? false : requiresReview,
   });
 if (router.canGoBack()) { router.back(); } else { router.replace('/tasks/calendar-view'); }
 };
@@ -93,6 +94,56 @@ return (
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
+            {/* Parent assignee picker: assign to Myself (Adult) or Child */}
+            {currentRole === 'parent' ? (
+              <>
+                <Text style={styles.label}>Assign To</Text>
+                <View style={styles.optionGrid}>
+                  <Pressable
+                    onPress={() => {
+                      setAssignedTo('parent-1');
+                      setRequiresReview(false);
+                    }}
+                    style={[
+                      styles.optionCard,
+                      assignedTo === 'parent-1' && styles.optionCardSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        assignedTo === 'parent-1' && styles.optionTitleSelected,
+                      ]}
+                    >
+                      Myself (Parent)
+                    </Text>
+                    <Text style={styles.optionSub}>Adult schedule task</Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => {
+                      setAssignedTo('kid-1');
+                      setRequiresReview(true);
+                    }}
+                    style={[
+                      styles.optionCard,
+                      assignedTo === 'kid-1' && styles.optionCardSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        assignedTo === 'kid-1' && styles.optionTitleSelected,
+                      ]}
+                    >
+                      Child (Explorer)
+                    </Text>
+                    <Text style={styles.optionSub}>Kids mission board</Text>
+                  </Pressable>
+                </View>
+              </>
+            ) : null}
+
             {/* Task title input and validation warning */}
             <Text style={styles.label}>
               {currentRole === 'parent' ? 'Task Title' : 'Mission Name'}
@@ -211,7 +262,7 @@ return (
             </View>
 
             {/* Parent approval toggle when assigning or reviewing tasks */}
-            {currentRole === 'parent' ? (
+            {currentRole === 'parent' && assignedTo === 'kid-1' ? (
               <View style={styles.switchRow}>
                 <View style={styles.switchTextWrap}>
                   <Text style={styles.switchTitle}>Require Parent Approval</Text>
@@ -438,6 +489,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+
+
+
 
 
 

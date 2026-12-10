@@ -119,6 +119,16 @@ const INITIAL_TASKS: Task[] = [
   },
 ];
 
+export interface PhotoReviewItem {
+  taskTitle: string;
+  slot: 'before' | 'after';
+  photoUri: string;
+  beforeUri?: string;
+  afterUri?: string;
+  submittedAt: string;
+  status: 'pending' | 'approved' | 'denied';
+}
+
 // Blueprint defining all state values and actions available to every screen
 interface AppState {
   currentRole: FamilyRole;      // Active view mode ('child' or 'parent')
@@ -126,6 +136,7 @@ interface AppState {
   selectedDate: string;
   userProfile: { displayName: string; userEmail: string };
   progressPhotos: { before: string; after: string };
+  photoReview: PhotoReviewItem | null;
   activeBreakDownTask: string;         // 'YYYY-MM-DD' date currently highlighted on the calendar
   petSync: PetRewardSync;       // Shared treat wallet, streak count, and mood sync for Mochi
   petStats: PetStats;
@@ -136,6 +147,8 @@ interface AppState {
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
+  approvePhotoReview: () => void;
+  denyPhotoReview: () => void;
   setActiveBreakDownTask: (title: string) => void;
   awardBonusTreats: (treats: number) => void;
   addTask: (newTask: {
@@ -167,6 +180,7 @@ export const useAppState = create<AppState>()(
   selectedDate: getTodayISO(),
   userProfile: { displayName: 'Mochi Explorer', userEmail: 'family@moodi.app' },
   progressPhotos: { before: '', after: '' },
+  photoReview: null,
   activeBreakDownTask: 'Clean My Desk',
   petSync: {
     treatsBalance: 3,
@@ -198,7 +212,7 @@ export const useAppState = create<AppState>()(
         timingFeel: newTask.timingFeel ?? calculateTimingFeel(newTask.targetDate, newTask.targetTime, newTask.effort),
         effort: newTask.effort,
         treatReward: EFFORT_TO_TREATS[newTask.effort],
-        requiresReview: Boolean(newTask.requiresReview) || newTask.effort >= 3,
+        requiresReview: newTask.assignedTo === 'parent-1' ? false : Boolean(newTask.requiresReview) || newTask.effort >= 3,
         progress: 'planned',
       };
       return { tasks: [created, ...state.tasks] };
@@ -213,7 +227,7 @@ export const useAppState = create<AppState>()(
       }
 
       // Hold treat payout until approveTask() is triggered by a parent
-      if (target.requiresReview) {
+      if (target.requiresReview && target.assignedTo !== 'parent-1' && state.currentRole !== 'parent') {
         return {
           tasks: state.tasks.map((t) =>
             t.id === taskId ? { ...t, progress: 'pending-review' } : t
@@ -291,7 +305,79 @@ export const useAppState = create<AppState>()(
     }),
 
   // Direct hook for triggering any custom pet stat event (overdue task, rest, snack, etc.)
-  saveProgressPhoto: (slot, uri) => set((state) => ({ progressPhotos: { ...state.progressPhotos, [slot]: uri } })),
+  saveProgressPhoto: (slot, uri) =>
+    set((state) => {
+      const nextPhotos = { ...state.progressPhotos, [slot]: uri };
+      const titleMatch = state.activeBreakDownTask.trim().toLowerCase();
+      const updatedTasks = state.tasks.map((t) =>
+        t.assignedTo !== 'parent-1' &&
+        t.progress !== 'completed' &&
+        t.title.trim().toLowerCase() === titleMatch
+          ? { ...t, progress: 'pending-review' as const }
+          : t
+      );
+      return {
+        progressPhotos: nextPhotos,
+        tasks: updatedTasks,
+        photoReview: {
+          taskTitle: state.activeBreakDownTask,
+          slot,
+          photoUri: uri,
+          beforeUri: nextPhotos.before || undefined,
+          afterUri: nextPhotos.after || undefined,
+          submittedAt: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+          status: 'pending',
+        },
+      };
+    }),
+  approvePhotoReview: () =>
+    set((state) => {
+      if (!state.photoReview || state.photoReview.status !== 'pending') return state;
+      const titleMatch = state.photoReview.taskTitle.trim().toLowerCase();
+      const matchedTask = state.tasks.find(
+        (t) =>
+          t.assignedTo !== 'parent-1' &&
+          t.progress !== 'completed' &&
+          t.title.trim().toLowerCase() === titleMatch
+      );
+      const earned = matchedTask ? calculateEarnedTreats(matchedTask, state.tasks) : 2;
+      const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' });
+      return {
+        photoReview: { ...state.photoReview, status: 'approved' },
+        tasks: matchedTask
+          ? state.tasks.map((t) =>
+              t.id === matchedTask.id ? { ...t, progress: 'completed' } : t
+            )
+          : state.tasks,
+        petStats: nextStats,
+        petSync: {
+          ...state.petSync,
+          treatsBalance: state.petSync.treatsBalance + earned,
+          happinessLevel: nextStats.happiness,
+          isStreakActive: true,
+        },
+      };
+    }),
+  denyPhotoReview: () =>
+    set((state) => {
+      if (!state.photoReview || state.photoReview.status !== 'pending') return state;
+      const titleMatch = state.photoReview.taskTitle.trim().toLowerCase();
+      const updatedTasks = state.tasks.map((t) =>
+        t.assignedTo !== 'parent-1' &&
+        t.progress !== 'completed' &&
+        t.title.trim().toLowerCase() === titleMatch
+          ? { ...t, progress: 'planned' as const }
+          : t
+      );
+      return {
+        photoReview: { ...state.photoReview, status: 'denied' },
+        tasks: updatedTasks,
+        petSync: {
+          ...state.petSync,
+          treatsBalance: Math.max(0, state.petSync.treatsBalance - 1),
+        },
+      };
+    }),
   setActiveBreakDownTask: (title) => set({ activeBreakDownTask: title.trim() || 'Clean My Desk' }),
   awardBonusTreats: (treats) => set((state) => { if (treats <= 0) return state; const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' }); return { petStats: nextStats, petSync: { ...state.petSync, treatsBalance: state.petSync.treatsBalance + treats, happinessLevel: nextStats.happiness, isStreakActive: true } }; }),
   triggerPetEvent: (event) =>
@@ -314,6 +400,7 @@ export const useAppState = create<AppState>()(
         tasks: state.tasks,
         userProfile: state.userProfile,
         progressPhotos: state.progressPhotos,
+        photoReview: state.photoReview,
         activeBreakDownTask: state.activeBreakDownTask,
         petSync: state.petSync,
         petStats: state.petStats,
@@ -334,6 +421,8 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
 
 
 
