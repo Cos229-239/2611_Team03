@@ -30,7 +30,7 @@ export default function Index() {
       <Button 
         label="Turn On Focus Mode" 
         theme="primary" 
-        onPress={() => router.navigate("/Moodi_focus_front_end/focus_mode")} 
+        onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode")} 
       />
 
       <BottomNav />

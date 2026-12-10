@@ -25,7 +25,7 @@ export default function Index() {
         label="I'm an Adult" 
         variant="primary" 
         style={styles.button}
-        onPress={() => router.navigate("/Moodi_focus_front_end/focus_mode_starter")} 
+        onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode_starter")} 
       />
 
       <MoodiButton 
