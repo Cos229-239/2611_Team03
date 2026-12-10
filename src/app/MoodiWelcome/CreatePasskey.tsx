@@ -1,15 +1,69 @@
 import { Image, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as LocalAuthentication from 'expo-local-authentication';
 
 import ImageViewer from '@/components/image-viewer';
 import BottomNav from '@/components/BottomNav';
+import { router } from 'expo-router';
 
 const PlaceholderImage = require('@/assets/images/mascot-passkey.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function CreatePasskey() {
+  const handleAuthentication = async (method: 'Face ID' | 'Fingerprint') => {
+    try {
+      if(Platform.OS === 'web') {
+        router.replace('/Moodi_focus_front_end');
+        return;
+      }
+
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+      if (!hasHardware || !isEnrolled) {
+        Alert.alert(
+          'Error', 'This device does not support biometric authentication.',
+          [{text: 'continue', onPress: () => router.replace('/Moodi_focus_front_end')}]
+        );
+        return;
+      }
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: `Allow Moodi to use ${method} to create a passkey`,
+        cancelLabel: 'Cancel',
+        disableDeviceFallback: false,
+      });
+
+      if(result.success){
+        router.replace('/MoodiWelcome/PasskeyCreated');
+      }
+    } catch{
+      Alert.alert('Error', 'An error occurred during authentication.');
+    }
+  };
+
+  const handlePasskeyPress = (method: 'Face ID' | 'Fingerprint') => {
+    if (Platform.OS === 'web') {
+      const confirm = window.confirm(`Allow Moodi to use ${method} to create a passkey?`);
+      if (confirm) {
+        handleAuthentication(method);
+      }
+      return;
+    }
+
+    Alert.alert(
+      'Allow Biometric Acesss',
+      'Moodi would like to use your biometric data to create a passkey for easy sign-in. This will allow you to log in quickly and securely without entering your password every time.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Allow', onPress: () => handleAuthentication(method) },
+      ]
+    );
+  };
+  
   return (
+    
     <SafeAreaView style={styles.container}>
       <Image
         source={BackgroundImage}
@@ -20,7 +74,7 @@ export default function CreatePasskey() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
-        <Text style={styles.subtitle}>Moodi</Text>
+        <Text style={styles.subtitle}>✧Moodi✧</Text>
                 <View style={styles.divider} />
         <Text style={styles.title}>Create a Passkey</Text>
         <Text style={styles.description}>Remove the hassle of logging in every time and create a psskey for easy sign-in
@@ -37,7 +91,7 @@ export default function CreatePasskey() {
             />
             <Pressable
               style={styles.passkeyButton}
-              onPress={() => alert('Face Recognition pressed!')}
+              onPress={() => handlePasskeyPress('Face ID')}
             >
               <Text style={styles.buttonText}>Face{'\n'}Recognition</Text>
             </Pressable>
@@ -53,7 +107,7 @@ export default function CreatePasskey() {
             />
             <Pressable
               style={styles.passkeyButton}
-              onPress={() => alert('Fingerprint pressed!')}
+              onPress={() => handlePasskeyPress('Fingerprint')}
             >
               <Text style={styles.buttonText}>Fingerprint</Text>
             </Pressable>
@@ -151,7 +205,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   subtitle: {        //styles the subtitle text on the screen
-    color: '#fff',
+    color: '#D58BF3',
     fontSize: 30,
     fontWeight: 'bold',
     marginTop: 16,

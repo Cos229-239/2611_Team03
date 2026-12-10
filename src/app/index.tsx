@@ -16,6 +16,7 @@ export default function Index() {
 
     const resolveInitialRoute = async () => {
       try {
+        await AsyncStorage.removeItem(FIRST_LAUNCH_KEY);
         // If returning from onboarding tutorial, go straight to Pet Oasis
         if (tutorial === '1') {
           await AsyncStorage.setItem(FIRST_LAUNCH_KEY, 'true');
