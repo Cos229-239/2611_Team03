@@ -81,7 +81,7 @@ const INITIAL_TASKS: Task[] = [
     description: 'Morning routine before school or screen time',
     assignedTo: 'kid-1',
     createdBy: 'parent',
-    targetDate: getTodayISO(),
+    targetDate: '2026-12-06',
     targetTime: '8:30 AM',
     timingFeel: 'on-time',
     effort: 1,
@@ -95,7 +95,7 @@ const INITIAL_TASKS: Task[] = [
     description: 'Read one chapter and tell Mom or Dad what happened',
     assignedTo: 'kid-1',
     createdBy: 'parent',
-    targetDate: getTodayISO(),
+    targetDate: '2026-12-07',
     targetTime: '4:00 PM',
     timingFeel: 'flexible',
     effort: 2,
@@ -109,7 +109,7 @@ const INITIAL_TASKS: Task[] = [
     description: 'Put folders away and plug in tablet',
     assignedTo: 'kid-1',
     createdBy: 'child',
-    targetDate: getTodayISO(),
+    targetDate: '2026-12-08',
     targetTime: '6:30 PM',
     timingFeel: 'getting-tight!',
     effort: 3,
@@ -334,5 +334,6 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
 
 

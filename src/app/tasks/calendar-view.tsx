@@ -105,7 +105,7 @@ export default function CalendarTaskMainScreen() {
     }
     const weekISOSet = new Set(weekDays.map((d) => d.iso));
     return tasks
-      .filter((t) => weekISOSet.has(t.targetDate))
+      .filter((t) => weekISOSet.has(t.targetDate) && t.targetDate >= selectedDate)
       .sort((a, b) => a.targetDate.localeCompare(b.targetDate));
   }, [tasks, selectedDate, calendarMode, weekDays]);
 
@@ -287,10 +287,10 @@ export default function CalendarTaskMainScreen() {
             <Pressable
               style={[
                 styles.feedBtn,
-                petSync.treatsBalance === 0 && styles.feedBtnDisabled,
+                (petSync.treatsBalance < 3 || petStats.health >= 90) && styles.feedBtnDisabled,
               ]}
-              onPress={() => feedPet(1, 'PET_FED_FOOD')}
-              disabled={petSync.treatsBalance === 0}
+              onPress={() => feedPet(3, 'PET_FED_FOOD')}
+              disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
               <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} ðŸª)</Text>
             </Pressable>
@@ -611,4 +611,5 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+
 
