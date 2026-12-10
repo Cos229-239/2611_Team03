@@ -2,7 +2,10 @@ import BottomNav from '@/components/BottomNav';
 import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const BackgroundImage = require('@/assets/images/Mochi-moonlit-nook.png');
 
 export default function Index() {
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -16,7 +19,6 @@ export default function Index() {
       return;
     }
 
-    
     const timer = setTimeout(() => {
       setSecondsLeft((seconds) => seconds - 1);
     }, 1000);
@@ -37,60 +39,67 @@ export default function Index() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <Image
-        source={require('@/assets/images/Mochi-moonlit-nook.png')}
-        style={styles.image}
+        source={BackgroundImage}
+        style={styles.backgroundImage}
+        resizeMode="cover"
       />
-      <View style={styles.headerWrapper}>
-              <MoodiHeader 
-                title=""
-                backTo="/" 
-              />
+
+      <MoodiHeader
+        title="Focus Mode"
+        backTo="/Moodi_focus_front_end/focus_mode_starter"
+      />
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
+        <Text style={styles.timerDisplay} accessibilityLiveRegion="polite">
+          {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
+        </Text>
+
+        <View style={styles.timerControls}>
+          <Pressable
+            style={styles.control}
+            onPress={addFiveMinutes}
+            accessibilityRole="button"
+            accessibilityLabel="Add five minutes"
+          >
+            <View style={styles.controlIcon}>
+              <Text style={styles.controlIconText}>⏰</Text>
             </View>
+            <Text style={styles.controlLabel}>+5 min</Text>
+          </Pressable>
 
-      <Text style={styles.timerDisplay} accessibilityLiveRegion="polite">
-        {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
-      </Text>
-      <View style={styles.timerControls}>
-        <Pressable
-          style={styles.control}
-          onPress={addFiveMinutes}
-          accessibilityRole="button"
-          accessibilityLabel="Add five minutes"
-        >
-          <View style={styles.controlIcon}>
-            <Text style={styles.controlIconText}>⏰</Text>
-          </View>
-          <Text style={styles.controlLabel}>+5 min</Text>
-        </Pressable>
+          <Pressable
+            style={styles.control}
+            onPress={() => setTimerRunning((running) => !running)}
+            accessibilityRole="button"
+            accessibilityLabel={timerRunning ? 'Pause timer' : 'Resume timer'}
+          >
+            <View style={styles.controlIcon}>
+              <Text style={styles.controlIconText}>{timerRunning ? 'Ⅱ' : '▶'}</Text>
+            </View>
+            <Text style={styles.controlLabel}>{timerRunning ? 'Pause' : 'Resume'}</Text>
+          </Pressable>
 
-        <Pressable
-          style={styles.control}
-          onPress={() => setTimerRunning((running) => !running)}
-          accessibilityRole="button"
-          accessibilityLabel={timerRunning ? 'Pause timer' : 'Resume timer'}
-        >
-          <View style={styles.controlIcon}>
-            <Text style={styles.controlIconText}>{timerRunning ? 'Ⅱ' : '▶'}</Text>
-          </View>
-          <Text style={styles.controlLabel}>{timerRunning ? 'Pause' : 'Resume'}</Text>
-        </Pressable>
+          <Pressable
+            style={styles.control}
+            onPress={endTimerEarly}
+            accessibilityRole="button"
+            accessibilityLabel="End focus mode early"
+          >
+            <View style={styles.controlIcon}>
+              <Text style={styles.controlIconText}>⏹</Text>
+            </View>
+            <Text style={styles.controlLabel}>End early</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
 
-        <Pressable
-          style={styles.control}
-          onPress={endTimerEarly}
-          accessibilityRole="button"
-          accessibilityLabel="End focus mode early"
-        >
-          <View style={styles.controlIcon}>
-            <Text style={styles.controlIconText}>⏹</Text>
-          </View>
-          <Text style={styles.controlLabel}>End early</Text>
-        </Pressable>
-      </View>
       <BottomNav />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -98,43 +107,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: MOODI_THEME.colors.bgDeep,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
   },
-  image: {
-    ...StyleSheet.absoluteFill,
-    resizeMode: 'cover',
-  },
-  headerWrapper: {
+  backgroundImage: {
     position: 'absolute',
-    top: 40,
-    right: 0,
+    top: 0,
     left: 0,
-    zIndex: 10,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: MOODI_THEME.colors.bgDeep,
   },
-  header: {
-    color: MOODI_THEME.colors.textLabel,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: MOODI_THEME.typography.cardTitle,
-    fontWeight: "bold",
-    marginBottom: 10,
-    textAlign: 'center',
+  scrollView: {
+    width: '100%',
+    flex: 1,
   },
-  text: {
-    color: MOODI_THEME.colors.textPrimary,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: MOODI_THEME.typography.screenTitle,
-    fontWeight: "bold",
-    marginBottom: 40,
-    textAlign: 'center',
+  contentWrapper: {
+    flexGrow: 1,
+    width: '100%',
+    alignSelf: 'center',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
+    paddingBottom: 24,
   },
   timerDisplay: {
     color: MOODI_THEME.colors.textPrimary,
     fontFamily: 'Nunito_700Bold',
     fontSize: 48,
     fontWeight: 'bold',
-    marginBottom: 40,
+    marginBottom: 300,
     textAlign: 'center',
   },
   timerControls: {
@@ -149,7 +151,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 8,
     marginTop: 18,
-    marginBottom: 100,
   },
   control: {
     flex: 1,
