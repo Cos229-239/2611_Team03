@@ -1,5 +1,7 @@
 ﻿// Import Zustand's store builder to manage live app state across all screens
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import {
   FamilyRole,
   TaskEffort,
@@ -118,7 +120,9 @@ interface AppState {
   triggerPetEvent: (event: PetEvent) => void;
 }
 
-export const useAppState = create<AppState>((set) => ({
+export const useAppState = create<AppState>()(
+  persist(
+    (set) => ({
   // Default initial state when the app opens
   currentRole: 'child',
   tasks: INITIAL_TASKS,
@@ -262,6 +266,19 @@ export const useAppState = create<AppState>((set) => ({
         },
       };
     }),
-}));
-
-
+    }),
+    {
+      name: 'moodi-app-state',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        currentRole: state.currentRole,
+        tasks: state.tasks,
+        userProfile: state.userProfile,
+        progressPhotos: state.progressPhotos,
+        activeBreakDownTask: state.activeBreakDownTask,
+        petSync: state.petSync,
+        petStats: state.petStats,
+      }),
+    }
+  )
+);
