@@ -3,8 +3,12 @@ import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
 import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
-import { router } from "expo-router";
-import { Image, StyleSheet, View } from "react-native";
+import { router } from 'expo-router';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const MascotImage = require('@/assets/images/Moodi-mascot.png');
+const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function Index() {
   return (
@@ -28,15 +32,36 @@ export default function Index() {
         onPress={() => router.navigate("./Moodi_focus_front_end/focus_mode_starter")} 
       />
 
-      <MoodiButton 
-        label="I'm a Child" 
-        variant="gold" 
-        style={styles.button}
-        onPress={() => console.log("Child pressed")} 
+      <MoodiHeader
+        title="Adult or a Child?"
+        backTo="/"
       />
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
+        <View style={styles.imageContainer}>
+          <ImageViewer imgSource={MascotImage} />
+        </View>
+
+        <MoodiButton
+          label="I'm an Adult"
+          variant="primary"
+          style={styles.button}
+          onPress={() => router.navigate('/Moodi_focus_front_end/focus_mode_starter')}
+        />
+
+        <MoodiButton
+          label="I'm a Child"
+          variant="gold"
+          style={styles.button}
+          onPress={() => console.log('Child pressed')}
+        />
+      </ScrollView>
+
       <BottomNav />
-    </View>
-    
+    </SafeAreaView>
   );
 }
 
@@ -44,38 +69,38 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: MOODI_THEME.colors.bgDeep,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
   },
   backgroundImage: {
-...StyleSheet.absoluteFill,
-    resizeMode: 'cover',
-  },
-  header: {
-    color: MOODI_THEME.colors.textLabel,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: MOODI_THEME.typography.cardTitle,
-    fontWeight: "bold",
-    marginBottom: 10,
-    textAlign: "center",
-  },
-  text: {
-    color: MOODI_THEME.colors.textPrimary,
-    fontFamily: 'Nunito_700Bold',
-    fontSize: MOODI_THEME.typography.screenTitle,
-    fontWeight: "bold",
-    marginBottom: 70,
-    textAlign: 'center',
-  },
-  button: {
-    marginTop: 14,
-  },
-   headerWrapper: {
     position: 'absolute',
-    top: 40,
+    top: 0,
     left: 0,
     right: 0,
-    zIndex: 10,
-   },
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: MOODI_THEME.colors.bgDeep,
+  },
+  scrollView: {
+    width: '100%',
+    flex: 1,
+  },
+  contentWrapper: {
+    flexGrow: 1,
+    width: '100%',
+    alignSelf: 'center',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
+    paddingBottom: 24,
+  },
+  imageContainer: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  button: {
+    width: '75%',
+    marginTop: 14,
+  },
 });
