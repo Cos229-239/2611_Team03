@@ -26,7 +26,7 @@ export default function Index() {
           <Button
             theme="primary"
             label="Get Started"
-            onPress={() => router.push('./AccountCreation')} 
+            onPress={() => router.replace('/MoodiWelcome/AccountCreation')} 
           />
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
