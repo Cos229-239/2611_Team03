@@ -67,7 +67,7 @@ const handleSaveTask = () => {
     effort,
     requiresReview,
   });
-router.back();
+if (router.canGoBack()) { router.back(); } else { router.replace('/tasks/calendar-view'); }
 };
 
 // Dark purple screen, top header, and task ttile box styling
@@ -84,7 +84,7 @@ return (
             <Text style={styles.headerTitle}>
               {currentRole === 'parent' ? 'Assign Family Task' : 'New Mochi Mission'}
             </Text>
-            <Pressable onPress={() => router.back()} style={styles.closeBtn}>
+            <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/tasks/calendar-view'))} style={styles.closeBtn}>
               <Text style={styles.closeBtnText}>Cancel</Text>
             </Pressable>
           </View>
@@ -438,6 +438,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+
 
 
 

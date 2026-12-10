@@ -26,7 +26,43 @@ const EFFORT_TO_TREATS: Record<TaskEffort, number> = {
 };
 
 // Happiness gained per treat fed to Mochi
-const HAPPINESS_PER_TREAT = 8;
+const HAPPINESS_PER_TREAT = 4;
+const MEAL_TREAT_COST = 3;
+const SNACK_TREAT_COST = 1;
+const MAX_DAILY_LOW_EFFORT_REWARDS = 3;
+const FULLNESS_CAP = 90;
+const HEALTH_DECAY_PER_HOUR = 4;
+
+// Scales earned treats based on whether the task was completed on time
+const calculateEarnedTreats = (task: Task, allTasks: Task[]): number => {
+  const liveFeel = calculateTimingFeel(
+    task.targetDate,
+    task.targetTime,
+    task.effort,
+    task.estimatedMinutes
+  );
+
+  // Option 4: Late tasks earn fewer or zero treats
+  let multiplier = 1;
+  if (liveFeel === 'getting-tight!') multiplier = 0.5;
+  if (liveFeel === 'oops!') return 0;
+
+  // Option 1: Cap Low Effort (1-treat) payouts at 3 per day so users cannot farm unlimited treats
+  if (task.effort === 1) {
+    const rewardedLowEffortToday = allTasks.filter(
+      (t) =>
+        t.id !== task.id &&
+        t.targetDate === task.targetDate &&
+        t.effort === 1 &&
+        t.progress === 'completed'
+    ).length;
+    if (rewardedLowEffortToday >= MAX_DAILY_LOW_EFFORT_REWARDS) {
+      return 0;
+    }
+  }
+
+  return Math.max(1, Math.round(task.treatReward * multiplier));
+};
 
 // Helper that formats today's local date as 'YYYY-MM-DD' for calendar matching
 const getTodayISO = (): string => {
@@ -92,7 +128,8 @@ interface AppState {
   progressPhotos: { before: string; after: string };
   activeBreakDownTask: string;         // 'YYYY-MM-DD' date currently highlighted on the calendar
   petSync: PetRewardSync;       // Shared treat wallet, streak count, and mood sync for Mochi
-  petStats: PetStats;           // Detailed 0-100 health, happiness, energy, and bond stats
+  petStats: PetStats;
+  lastFedAt: number;           // Detailed 0-100 health, happiness, energy, and bond stats
 
   // Actions that UI screens can trigger
   setCurrentRole: (role: FamilyRole) => void;
@@ -138,6 +175,7 @@ export const useAppState = create<AppState>()(
     isStreakActive: true,
   },
   petStats: { ...STARTING_STATS },
+  lastFedAt: Date.now(),
 
   // Switches between Child Mission Board and Parent Planner/Review mode
   setCurrentRole: (role) => set({ currentRole: role }),
@@ -160,7 +198,7 @@ export const useAppState = create<AppState>()(
         timingFeel: newTask.timingFeel ?? calculateTimingFeel(newTask.targetDate, newTask.targetTime, newTask.effort),
         effort: newTask.effort,
         treatReward: EFFORT_TO_TREATS[newTask.effort],
-        requiresReview: Boolean(newTask.requiresReview),
+        requiresReview: Boolean(newTask.requiresReview) || newTask.effort >= 3,
         progress: 'planned',
       };
       return { tasks: [created, ...state.tasks] };
@@ -192,7 +230,7 @@ export const useAppState = create<AppState>()(
         petStats: nextStats,
         petSync: {
           ...state.petSync,
-          treatsBalance: state.petSync.treatsBalance + target.treatReward,
+          treatsBalance: state.petSync.treatsBalance + calculateEarnedTreats(target, state.tasks),
           happinessLevel: nextStats.happiness,
           streakDays: state.petSync.isStreakActive
             ? state.petSync.streakDays
@@ -218,7 +256,7 @@ export const useAppState = create<AppState>()(
         petStats: nextStats,
         petSync: {
           ...state.petSync,
-          treatsBalance: state.petSync.treatsBalance + target.treatReward,
+          treatsBalance: state.petSync.treatsBalance + calculateEarnedTreats(target, state.tasks),
           happinessLevel: nextStats.happiness,
           isStreakActive: true,
         },
@@ -271,7 +309,7 @@ export const useAppState = create<AppState>()(
     {
       name: 'moodi-app-state',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({
+            partialize: (state) => ({
         currentRole: state.currentRole,
         tasks: state.tasks,
         userProfile: state.userProfile,
@@ -279,8 +317,22 @@ export const useAppState = create<AppState>()(
         activeBreakDownTask: state.activeBreakDownTask,
         petSync: state.petSync,
         petStats: state.petStats,
+        lastFedAt: state.lastFedAt,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (!state || !state.lastFedAt) return;
+        const hoursElapsed = Math.floor((Date.now() - state.lastFedAt) / (1000 * 60 * 60));
+        if (hoursElapsed >= 1) {
+          const decay = hoursElapsed * HEALTH_DECAY_PER_HOUR;
+          state.petStats = {
+            ...state.petStats,
+            health: Math.max(20, state.petStats.health - decay),
+          };
+          state.lastFedAt = Date.now();
+        }
+      },
     }
   )
 );
+
 
