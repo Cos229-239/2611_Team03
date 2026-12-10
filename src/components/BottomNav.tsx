@@ -41,7 +41,7 @@ const NAV_ITEMS: {
   },
   {
     key: 'sos',
-    label: 'Break It Down',
+    label: 'Procrastination',
     icon: '⚡',
     route: '/procrastination',
     matchPrefixes: ['/procrastination'],

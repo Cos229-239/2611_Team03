@@ -13,11 +13,12 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import BottomNav from '@/components/BottomNav';
 import { MOODI_THEME } from '../../theme/moodiTheme';
+import { useAppState } from '../../moodiBrain/useAppState';
 
 type Category = {
   id: string;
@@ -174,11 +175,39 @@ function CategoryCard({
 }
 
 export default function ChooseTaskScreen() {
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
-    null
+  const params = useLocalSearchParams<{
+    task?: string | string[];
+    category?: string | string[];
+    sessionId?: string | string[];
+    taskId?: string | string[];
+    beforePhotoUri?: string | string[];
+  }>();
+  const currentRole = useAppState((state) => state.currentRole);
+  const selectedDate = useAppState((state) => state.selectedDate);
+  const addTask = useAppState((state) => state.addTask);
+  const setActiveBreakDownTask = useAppState(
+    (state) => state.setActiveBreakDownTask
   );
-  const [selectedTask, setSelectedTask] = useState('');
-  const [customTask, setCustomTask] = useState('');
+  const initialTask =
+    typeof params.task === 'string' ? params.task : '';
+  const initialCategory = categories.find(
+    (category) =>
+      category.label ===
+      (typeof params.category === 'string' ? params.category : '')
+  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    initialCategory?.id ?? null
+  );
+  const [selectedTask, setSelectedTask] = useState(() =>
+    initialCategory?.tasks.includes(initialTask)
+      ? initialTask
+      : initialCategory?.id === 'custom'
+        ? ''
+        : initialCategory?.tasks[0] ?? ''
+  );
+  const [customTask, setCustomTask] = useState(() =>
+    initialCategory?.id === 'custom' ? initialTask : ''
+  );
   const [photoExpanded, setPhotoExpanded] = useState(false);
   const [headerNotice, setHeaderNotice] = useState<{
     title: string;
@@ -340,12 +369,63 @@ export default function ChooseTaskScreen() {
   ]);
 
   const startTask = (task: string, category: string) => {
+    const normalizedTitle = task.trim();
+    const currentState = useAppState.getState();
+    const existingTask = currentState.tasks.find(
+      (candidate) =>
+        candidate.title.trim().toLowerCase() === normalizedTitle.toLowerCase()
+    );
+
+    let linkedTaskId = existingTask?.id;
+
+    if (!existingTask) {
+      addTask({
+        title: normalizedTitle,
+        description: `Breakdown: ${category}`,
+        assignedTo: 'kid-1',
+        createdBy: currentRole,
+        targetDate: selectedDate,
+        timingFeel: 'flexible',
+        effort: 1,
+        requiresReview: false,
+      });
+
+      linkedTaskId = useAppState
+        .getState()
+        .tasks.find(
+          (candidate) =>
+            candidate.title.trim().toLowerCase() ===
+            normalizedTitle.toLowerCase()
+        )?.id;
+    }
+
+    setActiveBreakDownTask(normalizedTitle);
+
+    const previousTaskName =
+      typeof params.task === 'string' ? params.task.trim().toLowerCase() : '';
+    const previousTaskId =
+      typeof params.taskId === 'string' ? params.taskId : '';
+    const previousSessionId =
+      typeof params.sessionId === 'string' ? params.sessionId : '';
+    const reuseSession =
+      previousSessionId &&
+      ((previousTaskId && linkedTaskId === previousTaskId) ||
+        previousTaskName === normalizedTitle.toLowerCase());
+
     router.push({
       pathname: '/procrastination/progress',
       params: {
-        task,
+        task: normalizedTitle,
         category,
-        sessionId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        ...(linkedTaskId ? { taskId: linkedTaskId } : {}),
+        sessionId: reuseSession
+          ? previousSessionId
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        ...(reuseSession &&
+        typeof params.beforePhotoUri === 'string' &&
+        params.beforePhotoUri
+          ? { beforePhotoUri: params.beforePhotoUri }
+          : {}),
       },
     });
   };
@@ -379,6 +459,7 @@ export default function ChooseTaskScreen() {
   return (
     <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.screen}>
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}
       >
@@ -386,7 +467,30 @@ export default function ChooseTaskScreen() {
           <View style={styles.topBar}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push('./procrastination')}
+              onPress={() => {
+                const task = typeof params.task === 'string' ? params.task : '';
+                const category =
+                  typeof params.category === 'string' ? params.category : '';
+                const sessionId =
+                  typeof params.sessionId === 'string' ? params.sessionId : '';
+                const taskId =
+                  typeof params.taskId === 'string' ? params.taskId : '';
+                const beforePhotoUri =
+                  typeof params.beforePhotoUri === 'string'
+                    ? params.beforePhotoUri
+                    : '';
+
+                router.replace({
+                  pathname: '/procrastination',
+                  params: {
+                    ...(task ? { task } : {}),
+                    ...(category ? { category } : {}),
+                    ...(sessionId ? { sessionId } : {}),
+                    ...(taskId ? { taskId } : {}),
+                    ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                  },
+                });
+              }}
               style={styles.backButton}
             >
               <Text style={styles.backText}>‹ Back</Text>
@@ -672,9 +776,10 @@ export default function ChooseTaskScreen() {
             </Text>
           </View>
 
-          <BottomNav activeTab="choose-task" />
         </View>
       </ScrollView>
+
+      <BottomNav activeTab="choose-task" />
 
       {headerNotice && (
         <View style={styles.noticeOverlay}>
@@ -721,6 +826,9 @@ export default function ChooseTaskScreen() {
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  scroll: {
     flex: 1,
   },
   page: {

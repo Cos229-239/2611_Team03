@@ -18,6 +18,12 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import BottomNav from '@/components/BottomNav';
 import { MOODI_THEME } from '../../theme/moodiTheme';
+import {
+  BreakdownProgress,
+  BreakdownStep,
+  useAppState,
+} from '../../moodiBrain/useAppState';
+import { compressPhotoUri } from '../../moodiBrain/compressPhoto';
 
 const defaultTask = 'Clean My Desk';
 const defaultCategory = 'Home / Cleaning';
@@ -67,15 +73,17 @@ const stepsByCategory: Record<string, string[]> = {
   ],
 };
 
-function createSteps(category: string, task: string) {
+function createSteps(category: string, task: string): BreakdownStep[] {
   const taskSteps =
     task === defaultTask
       ? ['Clear the clutter', 'Put items in place', 'Create a clean space']
       : stepsByCategory[category] ?? stepsByCategory[defaultCategory];
 
   return taskSteps.map((label, index) => ({
-    id: index + 1,
+    id: `step-${index + 1}`,
     label,
+    description: label,
+    icon: 'checkbox-marked-circle-outline',
     complete: false,
   }));
 }
@@ -100,8 +108,12 @@ export default function ProcrastinationScreen() {
     task?: string | string[];
     category?: string | string[];
     sessionId?: string | string[];
+    taskId?: string | string[];
     beforePhotoUri?: string | string[];
   }>();
+  const [generatedSessionId] = useState(
+    () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  );
   const taskName =
     typeof params.task === 'string' && params.task.trim()
       ? params.task.trim()
@@ -111,16 +123,20 @@ export default function ProcrastinationScreen() {
       ? params.category.trim()
       : defaultCategory;
   const sessionId =
-    typeof params.sessionId === 'string' ? params.sessionId : '';
+    typeof params.sessionId === 'string' && params.sessionId
+      ? params.sessionId
+      : generatedSessionId;
+  const taskId =
+    typeof params.taskId === 'string' ? params.taskId : '';
   const initialBeforePhotoUri =
     typeof params.beforePhotoUri === 'string' ? params.beforePhotoUri : null;
-
   return (
     <ProcrastinationContent
-      key={`${categoryName}:${taskName}:${sessionId}`}
+      key={`${categoryName}:${taskName}:${sessionId}:${taskId}`}
       taskName={taskName}
       categoryName={categoryName}
       sessionId={sessionId}
+      taskId={taskId}
       initialBeforePhotoUri={initialBeforePhotoUri}
     />
   );
@@ -130,18 +146,33 @@ function ProcrastinationContent({
   taskName,
   categoryName,
   sessionId,
+  taskId,
   initialBeforePhotoUri,
 }: {
   taskName: string;
   categoryName: string;
   sessionId: string;
+  taskId: string;
   initialBeforePhotoUri: string | null;
 }) {
-  const [steps, setSteps] = useState(() => createSteps(categoryName, taskName));
+  const storedSession = useAppState((state) =>
+    sessionId ? state.breakdownProgress[sessionId] : undefined
+  );
+  const saveBreakdownProgress = useAppState(
+    (state) => state.saveBreakdownProgress
+  );
+  const setActiveBreakDownTask = useAppState(
+    (state) => state.setActiveBreakDownTask
+  );
+  const [steps, setSteps] = useState<BreakdownStep[]>(
+    () => storedSession?.steps ?? createSteps(categoryName, taskName)
+  );
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [beforePhotoUri, setBeforePhotoUri] = useState<string | null>(
-    initialBeforePhotoUri
+    () =>
+      storedSession?.beforePhotoUri ??
+      initialBeforePhotoUri
   );
   const [photoExpanded, setPhotoExpanded] = useState(false);
   const [referencePhotoExpanded, setReferencePhotoExpanded] = useState(false);
@@ -217,6 +248,42 @@ function ProcrastinationContent({
     totalCount === 0 ? 0 : (completedCount / totalCount) * 100;
   const encouragement = getEncouragement(taskName, categoryName);
 
+  useEffect(() => {
+    setActiveBreakDownTask(taskName);
+  }, [setActiveBreakDownTask, taskName]);
+
+  useEffect(() => {
+    if (!sessionId) return;
+
+    const progress: BreakdownProgress = {
+      taskName,
+      categoryName,
+      steps,
+      progressPercent,
+      beforePhotoUri,
+      afterPhotoUri: storedSession?.afterPhotoUri ?? null,
+      earnedRewardPoints: storedSession?.earnedRewardPoints ?? 0,
+      taskCompleted: storedSession?.taskCompleted ?? false,
+      completionDate: storedSession?.completionDate ?? null,
+      linkedTaskId: taskId || storedSession?.linkedTaskId || null,
+    };
+    saveBreakdownProgress(sessionId, progress);
+  }, [
+    beforePhotoUri,
+    categoryName,
+    progressPercent,
+    saveBreakdownProgress,
+    sessionId,
+    steps,
+    storedSession?.afterPhotoUri,
+    storedSession?.completionDate,
+    storedSession?.earnedRewardPoints,
+    storedSession?.linkedTaskId,
+    storedSession?.taskCompleted,
+    taskId,
+    taskName,
+  ]);
+
   const openCamera = async () => {
     if (!permission?.granted) {
       try {
@@ -269,7 +336,8 @@ function ProcrastinationContent({
         return;
       }
 
-      setBeforePhotoUri(photo.uri);
+      const compressedUri = await compressPhotoUri(photo.uri);
+      setBeforePhotoUri(compressedUri);
       setCameraOpen(false);
       setCameraReady(false);
     } catch (error) {
@@ -280,7 +348,7 @@ function ProcrastinationContent({
     }
   };
 
-  const toggleStep = (id: number) => {
+  const toggleStep = (id: string) => {
     setSteps((currentSteps) =>
       currentSteps.map((step) =>
         step.id === id ? { ...step, complete: !step.complete } : step
@@ -291,6 +359,7 @@ function ProcrastinationContent({
   return (
     <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.screen}>
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}
       >
@@ -355,7 +424,18 @@ function ProcrastinationContent({
           <Pressable
             accessibilityRole="button"
             style={styles.taskCard}
-            onPress={() => router.push('/procrastination/choose-task')}
+            onPress={() =>
+              router.push({
+                pathname: '/procrastination/choose-task',
+                params: {
+                  task: taskName,
+                  category: categoryName,
+                  ...(taskId ? { taskId } : {}),
+                  ...(sessionId ? { sessionId } : {}),
+                  ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                },
+              })
+            }
           >
             <View>
               <Text style={styles.smallLabel}>MY TASK</Text>
@@ -519,10 +599,11 @@ function ProcrastinationContent({
                 ]}
                 onPress={() =>
                   router.push({
-                    pathname: '/procrastination/progress',
+                    pathname: '/procrastination/choose-task',
                     params: {
                       task: taskName,
                       category: categoryName,
+                      ...(taskId ? { taskId } : {}),
                       ...(sessionId ? { sessionId } : {}),
                       ...(beforePhotoUri ? { beforePhotoUri } : {}),
                     },
@@ -530,7 +611,7 @@ function ProcrastinationContent({
                 }
               >
                 <Text style={styles.actionIcon}>✦</Text>
-                <Text style={styles.actionText}>Break It Down</Text>
+                <Text style={styles.actionText}>Help Me Start</Text>
               </Pressable>
             </View>
           )}
@@ -621,9 +702,10 @@ function ProcrastinationContent({
             </View>
           </View>
 
-          <BottomNav activeTab="procrastination" />
         </View>
       </ScrollView>
+
+      <BottomNav activeTab="procrastination" />
 
       {menuOpen && (
         <View style={styles.menuOverlay}>
@@ -663,7 +745,16 @@ function ProcrastinationContent({
               accessibilityRole="button"
               onPress={() => {
                 setMenuOpen(false);
-                router.push('/procrastination/choose-task');
+                router.replace({
+                  pathname: '/procrastination/choose-task',
+                  params: {
+                    task: taskName,
+                    category: categoryName,
+                    ...(taskId ? { taskId } : {}),
+                    ...(sessionId ? { sessionId } : {}),
+                    ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                  },
+                });
               }}
               style={styles.menuItem}
             >
@@ -678,6 +769,7 @@ function ProcrastinationContent({
                   params: {
                     task: taskName,
                     category: categoryName,
+                    ...(taskId ? { taskId } : {}),
                     ...(sessionId ? { sessionId } : {}),
                     ...(beforePhotoUri ? { beforePhotoUri } : {}),
                   },
@@ -761,6 +853,9 @@ function ProcrastinationContent({
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  scroll: {
     flex: 1,
   },
   page: {

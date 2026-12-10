@@ -24,6 +24,7 @@ import {
   BreakdownStep,
   useAppState,
 } from '../../moodiBrain/useAppState';
+import { compressPhotoUri } from '../../moodiBrain/compressPhoto';
 import { MOODI_THEME } from '../../theme/moodiTheme';
 
 const defaultTask = 'Clean My Desk';
@@ -119,27 +120,17 @@ export default function ProgressScreen() {
     task?: string | string[];
     category?: string | string[];
     sessionId?: string | string[];
+    taskId?: string | string[];
     beforePhotoUri?: string | string[];
   }>();
-  const activeSessionId = useAppState((state) => state.activeBreakdownSessionId);
-  const activeSession = useAppState((state) =>
-    activeSessionId
-      ? state.breakdownProgress[activeSessionId]
-      : undefined
-  );
   const routeTask = getStringParam(params.task);
   const routeCategory = getStringParam(params.category);
-  const taskName = routeTask || activeSession?.taskName || defaultTask;
-  const categoryName =
-    routeCategory || activeSession?.categoryName || defaultCategory;
+  const taskName = routeTask || defaultTask;
+  const categoryName = routeCategory || defaultCategory;
   const routeSessionId = getStringParam(params.sessionId);
-  const activeMatchesRoute =
-    activeSession &&
-    activeSession.taskName === taskName &&
-    activeSession.categoryName === categoryName;
+  const routeTaskId = getStringParam(params.taskId) || null;
   const sessionId =
     routeSessionId ||
-    (activeMatchesRoute ? activeSessionId : null) ||
     `${categoryName}:${taskName}`;
   const beforePhotoParam = getStringParam(params.beforePhotoUri) || null;
 
@@ -149,6 +140,7 @@ export default function ProgressScreen() {
       sessionId={sessionId}
       taskName={taskName}
       categoryName={categoryName}
+      taskId={routeTaskId}
       beforePhotoParam={beforePhotoParam}
     />
   );
@@ -158,11 +150,13 @@ function BreakdownContent({
   sessionId,
   taskName,
   categoryName,
+  taskId,
   beforePhotoParam,
 }: {
   sessionId: string;
   taskName: string;
   categoryName: string;
+  taskId: string | null;
   beforePhotoParam: string | null;
 }) {
   const storedSession = useAppState(
@@ -171,10 +165,23 @@ function BreakdownContent({
   const saveBreakdownProgress = useAppState(
     (state) => state.saveBreakdownProgress
   );
-  const currentRole = useAppState((state) => state.currentRole);
-  const selectedDate = useAppState((state) => state.selectedDate);
   const treatsBalance = useAppState((state) => state.petSync.treatsBalance);
   const feedPet = useAppState((state) => state.feedPet);
+  const saveProgressPhoto = useAppState(
+    (state) => state.saveProgressPhoto
+  );
+  const setActiveBreakDownTask = useAppState(
+    (state) => state.setActiveBreakDownTask
+  );
+  const linkedTask = useAppState((state) =>
+    taskId
+      ? state.tasks.find((task) => task.id === taskId)
+      : state.tasks.find(
+          (task) =>
+            task.title.trim().toLowerCase() ===
+            taskName.trim().toLowerCase()
+        )
+  );
   const { width } = useWindowDimensions();
   const wideLayout = width >= 820;
   const [steps, setSteps] = useState<BreakdownStep[]>(
@@ -195,6 +202,9 @@ function BreakdownContent({
   const [completionDate, setCompletionDate] = useState<string | null>(
     () => storedSession?.completionDate ?? null
   );
+  const [taskPendingReview, setTaskPendingReview] = useState(
+    () => linkedTask?.progress === 'pending-review'
+  );
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [expandedPhoto, setExpandedPhoto] = useState<{
@@ -213,7 +223,11 @@ function BreakdownContent({
   const completedCount = steps.filter((step) => step.complete).length;
   const progressPercent = Math.round((completedCount / steps.length) * 100);
   const canCompleteTask =
-    completedCount === steps.length && Boolean(afterPhotoUri) && !taskCompleted;
+    completedCount === steps.length &&
+    Boolean(afterPhotoUri) &&
+    !taskCompleted &&
+    !taskPendingReview &&
+    Boolean(linkedTask);
   const encouragementMessages = [
     'A fresh start is enough for now. You can do this one small step at a time.',
     'Nice start! Every item you move is real progress.',
@@ -224,7 +238,14 @@ function BreakdownContent({
   ];
   const encouragement =
     encouragementMessages[Math.min(completedCount, encouragementMessages.length - 1)];
-  const rewardTaskDescription = `Breakdown session ${sessionId}`;
+
+  useEffect(() => {
+    setActiveBreakDownTask(taskName);
+  }, [setActiveBreakDownTask, taskName]);
+
+  useEffect(() => {
+    setTaskPendingReview(linkedTask?.progress === 'pending-review');
+  }, [linkedTask?.progress]);
 
   useEffect(() => {
     let isMounted = true;
@@ -399,7 +420,8 @@ function BreakdownContent({
         return;
       }
 
-      setAfterPhotoUri(photo.uri);
+      const compressedUri = await compressPhotoUri(photo.uri);
+      setAfterPhotoUri(compressedUri);
       setCameraOpen(false);
       setCameraReady(false);
     } catch (error) {
@@ -411,40 +433,23 @@ function BreakdownContent({
   };
 
   const completeTask = () => {
-    if (!canCompleteTask) {
+    if (!canCompleteTask || !afterPhotoUri) {
       return;
     }
 
     const state = useAppState.getState();
-    const existingIds = new Set(state.tasks.map((task) => task.id));
-    let linkedTask = state.tasks.find(
-      (task) => task.description === rewardTaskDescription
-    );
-
-    if (!linkedTask) {
-      state.addTask({
-        title: taskName,
-        description: rewardTaskDescription,
-        assignedTo: 'kid-1',
-        createdBy: currentRole,
-        targetDate: selectedDate,
-        timingFeel: 'flexible',
-        effort: 1,
-        requiresReview: false,
-      });
-      linkedTask = useAppState
-        .getState()
-        .tasks.find(
+    const linkedTask = taskId
+      ? state.tasks.find((task) => task.id === taskId)
+      : state.tasks.find(
           (task) =>
-            !existingIds.has(task.id) &&
-            task.description === rewardTaskDescription
+            task.title.trim().toLowerCase() ===
+            taskName.trim().toLowerCase()
         );
-    }
 
     if (!linkedTask) {
       Alert.alert(
-        'Could not save your task',
-        'Please try completing it again.'
+        'Task not found',
+        'Start this breakdown from a task on your mission board.'
       );
       return;
     }
@@ -462,6 +467,12 @@ function BreakdownContent({
       linkedTaskId: linkedTask.id,
     };
     saveBreakdownProgress(sessionId, currentProgress);
+
+    if (linkedTask.requiresReview && linkedTask.assignedTo !== 'parent-1') {
+      saveProgressPhoto('after', afterPhotoUri);
+      setTaskPendingReview(true);
+      return;
+    }
 
     const completedAt = new Date().toISOString();
     const completed = useAppState
@@ -484,7 +495,16 @@ function BreakdownContent({
   };
 
   const returnToChooseTask = () => {
-    router.replace('/procrastination/choose-task');
+    router.replace({
+      pathname: '/procrastination/choose-task',
+      params: {
+        task: taskName,
+        category: categoryName,
+        ...(taskId ? { taskId } : {}),
+        ...(sessionId ? { sessionId } : {}),
+        ...(beforePhotoUri ? { beforePhotoUri } : {}),
+      },
+    });
   };
 
   const bounceOffset = bounce.interpolate({
@@ -495,6 +515,7 @@ function BreakdownContent({
   return (
     <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.screen}>
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}
       >
@@ -992,28 +1013,44 @@ function BreakdownContent({
             ]}
           >
             <MaterialCommunityIcons
-              name={taskCompleted ? 'check-circle' : 'trophy-outline'}
+              name={
+                taskCompleted
+                  ? 'check-circle'
+                  : taskPendingReview
+                    ? 'clock-outline'
+                    : 'trophy-outline'
+              }
               size={21}
-              color={taskCompleted ? '#1C6A46' : MOODI_THEME.colors.goldText}
+              color={
+                taskCompleted || taskPendingReview
+                  ? '#1C6A46'
+                  : MOODI_THEME.colors.goldText
+              }
             />
             <Text
               style={[
                 styles.completeButtonText,
-                taskCompleted && styles.completeButtonTextDone,
+                (taskCompleted || taskPendingReview) &&
+                  styles.completeButtonTextDone,
               ]}
             >
-              {taskCompleted ? 'Task Complete' : 'Complete Task'}
+              {taskCompleted
+                ? 'Task Complete'
+                : taskPendingReview
+                  ? 'Awaiting Parent Review'
+                  : 'Complete Task'}
             </Text>
           </Pressable>
-          {!taskCompleted && (
+          {!taskCompleted && !taskPendingReview && (
             <Text style={styles.completeHint}>
               Finish all five steps and take your after photo to complete.
             </Text>
           )}
 
-          <BottomNav activeTab="progress" />
         </View>
       </ScrollView>
+
+      <BottomNav activeTab="progress" />
 
       {expandedPhoto && (
         <View style={styles.fullscreenPhoto}>
@@ -1043,6 +1080,9 @@ function BreakdownContent({
 
 const styles = StyleSheet.create({
   screen: {
+    flex: 1,
+  },
+  scroll: {
     flex: 1,
   },
   page: {
