@@ -4,6 +4,15 @@
 // The require() must point to a file that exists, or the bundler errors. Until then, the emoji fallback shows.
 
 import type { ImageSourcePropType } from 'react-native';
+import type { MochiMood } from '../../game/mochiBrain/mood';
+
+export const MOCHI_BY_MOOD: Record<MochiMood, ImageSourcePropType | undefined> = {
+  happy:     require('../../../assets/images/pet-oasis/mochi/mochi-happy-1.png'),
+  idle:      require('../../../assets/images/pet-oasis/mochi/mochi-idle-1.png'),
+  sad:       require('../../../assets/images/pet-oasis/mochi/mochi-sad-1.png'),
+  sleeping:  require('../../../assets/images/pet-oasis/mochi/mochi-sleeping-1.png'),
+  sick:      require('../../../assets/images/pet-oasis/mochi/mochi-sick-1.png'),
+};
 
 export type ArtKey =
   | 'mochi'

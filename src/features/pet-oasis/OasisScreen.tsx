@@ -88,6 +88,7 @@ export default function OasisScreen() {
   const mochi = (
     <MochiStage
       ref={registerTarget('mochi')}
+      mood={mood}
       placeholder={MOCHI_PLACEHOLDER[mood]}
       maxWidth={landscape ? 520 : 300}
       maxMochi={landscape ? 300 : 200}
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(255, 140, 220, 0.7)',
     textShadowRadius: 10,
   },
-  mainFrame: { flexShrink: 1, minHeight: 0 }, // allow MochiStage to shrink on short screens
+  mainFrame: { flex: 1, minHeight: 0 }, // allow MochiStage to shrink on short screens
 
   // shared
   vitalsRow: { flexDirection: 'row', gap: 10 },

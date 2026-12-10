@@ -1,13 +1,13 @@
 // src/components/hud/Art.tsx
 // Shows a registered image, or its emoji fallback if the art isn't wired up yet.
 
-import { Image, Text } from 'react-native';
+import { Image, ImageSourcePropType, Text } from 'react-native';
 import { ART, ART_FALLBACK, ArtKey } from '../art';
 
-type Props = { name: ArtKey; size: number; fallbackText?: string };
+type Props = { name: ArtKey; size: number; fallbackText?: string; source?: ImageSourcePropType };
 
-export function Art({ name, size, fallbackText }: Props) {
-  const src = ART[name];
+export function Art({ name, size, fallbackText, source }: Props) {
+  const src = source ?? ART[name];
   if (src) {
     return <Image source={src} style={{ width: size, height: size }} resizeMode="contain" />;
   }

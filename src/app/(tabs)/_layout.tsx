@@ -1,16 +1,12 @@
 import { Tabs } from 'expo-router';
+import BottomNav from '../../shared/components/BottomNav';
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { backgroundColor: '#1c143a', borderTopColor: 'rgba(185,163,255,0.4)' },
-        tabBarActiveTintColor: '#ddd0ff',
-        tabBarInactiveTintColor: 'rgba(221,208,255,0.5)',
-      }}
-    >
-      {/* Add today / tasks / progress here, in order, once those files exist */}
+    <Tabs tabBar={(props) => <BottomNav {...props} />} screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="today" options={{ title: 'Today' }} />
+      <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
       <Tabs.Screen name="index" options={{ title: 'Pet' }} />
     </Tabs>
   );

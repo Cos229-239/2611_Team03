@@ -9,9 +9,13 @@ import Svg, { Ellipse, Path } from 'react-native-svg';
 import { colors } from '../../../shared/theme/theme';
 import type { ViewHandle } from '../../../shared/tutorial/SpotlightProvider';
 import { Art } from './Art';
+import type { MochiMood } from '../../../game/mochiBrain/mood';
+import { MOCHI_BY_MOOD } from '../art';
+
 
 type Props = {
   placeholder: string;
+  mood: MochiMood;         
   maxWidth?: number; // drawing width cap (portrait ~300, landscape wider)
   maxMochi?: number; // Mochi art size cap
   height?: number; // preferred stage height; shrinks below this on short screens
@@ -31,14 +35,16 @@ function arcPath(cx: number, cy: number, r: number, fromDeg: number, toDeg: numb
 }
 
 export const MochiStage = forwardRef<ViewHandle, Props>(function MochiStage(
-  { placeholder, maxWidth = 300, maxMochi = 200, height: preferred = 220 },
+  { placeholder, mood, maxWidth = 300, maxMochi = 200, height: preferred = 220 },
   ref
 ) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setBox({ w: width, h: height });
-  };
+  const w = Math.round(e.nativeEvent.layout.width);
+  const h = Math.round(e.nativeEvent.layout.height);
+  // Only update when the size really changed, so React doesn't re-render forever.
+  setBox((b) => (b.w === w && b.h === h ? b : { w, h }));
+};
 
   // Drawing area: as wide as the box allows (up to maxWidth), as tall as the box.
   const w = Math.min(box.w, maxWidth);
@@ -62,7 +68,7 @@ export const MochiStage = forwardRef<ViewHandle, Props>(function MochiStage(
           <View style={[styles.glow, { width: glow, height: glow, borderRadius: glow / 2, top: cy - glow / 2 }]} />
           {/* Mochi sits in normal layout, centered on the arcs' center line */}
           <View style={[styles.mochiBox, { height: cy * 2 }]}>
-            <Art name="mochi" size={mochiSize} fallbackText={placeholder} />
+            <Art name="mochi" size={mochiSize} source={MOCHI_BY_MOOD[mood]} fallbackText={placeholder} />
           </View>
         </View>
       )}
@@ -72,8 +78,9 @@ export const MochiStage = forwardRef<ViewHandle, Props>(function MochiStage(
 
 const styles = StyleSheet.create({
   // Starts at its preferred height, never grows past it, shrinks (down to 90) if the screen is short.
-wrap: { flexGrow: 0, flexShrink: 1, minHeight: 90, alignItems: 'center' },
-  stage: { alignItems: 'center' },
+wrap: { flexGrow: 1, flexShrink: 1, minHeight: 90, alignItems: 'center' },
+  // Absolute: the drawing sits ON the measured box and can't change its size.
+  stage: { position: 'absolute', top: 0, alignItems: 'center' },
   drawing: { position: 'absolute', top: 0, left: 0 },
   glow: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(179, 136, 255, 0.22)' },
   mochiBox: { width: '100%', alignItems: 'center', justifyContent: 'center' },
