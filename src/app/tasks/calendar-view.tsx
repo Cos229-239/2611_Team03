@@ -1,4 +1,4 @@
-﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
+// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
   Image,
@@ -161,7 +161,7 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           <View style={styles.rewardPill}>
-            <Text style={styles.rewardText}>+{task.treatReward} ðŸª</Text>
+            <Text style={styles.rewardText}>+{task.treatReward} 🫐</Text>
           </View>
         </View>
 
@@ -181,8 +181,8 @@ export default function CalendarTaskMainScreen() {
 
           <Text style={styles.metaText}>
             Effort {task.effort}/4
-            {task.estimatedMinutes ? ` â€¢ ~${task.estimatedMinutes}m` : ''}
-            {task.targetTime ? ` â€¢ ${task.targetTime}` : ''}
+            {task.estimatedMinutes ? ` • ~${task.estimatedMinutes}m` : ''}
+            {task.targetTime ? ` • ${task.targetTime}` : ''}
           </Text>
 
           {task.requiresReview && !isCompleted ? (
@@ -332,13 +332,13 @@ export default function CalendarTaskMainScreen() {
               style={styles.mochiLeft}
               onPress={() => router.push('/(tabs)/PetOasis')}
             >
-              <Text style={styles.mochiFace}>(â€¢ â€¿ â€¢)</Text>
+              <Text style={styles.mochiFace}>(• ‿ •)</Text>
               <View>
                 <Text style={styles.mochiName}>
-                  Mochi â€¢ {petSync.streakDays}d Streak  â€¢
+                  Mochi • {petSync.streakDays}d Streak  •
                 </Text>
                 <Text style={styles.mochiStatsText}>
-                  Happy {petStats.happiness}% â€¢ Health {petStats.health}% â€¢ Energy {petStats.energy}%
+                  Happy {petStats.happiness}% • Health {petStats.health}% • Energy {petStats.energy}%
                 </Text>
               </View>
             </Pressable>
@@ -351,7 +351,7 @@ export default function CalendarTaskMainScreen() {
               onPress={() => feedPet(3, 'PET_FED_FOOD')}
               disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
-              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} ðŸª)</Text>
+              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🫐)</Text>
             </Pressable>
           </MoodiCard>
           {/* Parent Notification: Child Progress Photo Review */}
@@ -452,7 +452,7 @@ export default function CalendarTaskMainScreen() {
                 onPress={() => setSelectedDate(shiftISODate(selectedDate, -7))}
                 style={styles.weekArrowBtn}
               >
-                <Text style={styles.weekArrowText}>â€¹</Text>
+                <Text style={styles.weekArrowText}>‹</Text>
               </Pressable>
               <Text style={styles.sectionTitle}>
                 {calendarMode === 'daily'
@@ -463,7 +463,7 @@ export default function CalendarTaskMainScreen() {
                 onPress={() => setSelectedDate(shiftISODate(selectedDate, 7))}
                 style={styles.weekArrowBtn}
               >
-                <Text style={styles.weekArrowText}>â€¹</Text>
+                <Text style={styles.weekArrowText}>‹</Text>
               </Pressable>
             </View>
 
