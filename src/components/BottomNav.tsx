@@ -1,10 +1,9 @@
 ﻿// Unified bottom navigation bar using Sheree's royal-plum pill styling and Antjuan's 4 core routes
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { router, usePathname } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MOODI_THEME } from '../theme/moodiTheme';
 
-export type NavTab = 'home' | 'oasis' | 'sos' | 'settings';
+export type NavTab = 'home' | 'oasis' | 'sos' | 'focus' | 'settings';
 
 interface BottomNavProps {
   activeTab?: NavTab;
@@ -37,6 +36,13 @@ const NAV_ITEMS: {
     icon: '⚡',
     route: '/procrastination',
     matchPrefixes: ['/procrastination'],
+  },
+   {
+    key: 'focus',
+    label: 'Focus Mode',
+    icon: '⏱',
+    route: '/Moodi_focus_front_end',
+    matchPrefixes: ['/Moodi_focus_front_end'],
   },
   {
     key: 'settings',

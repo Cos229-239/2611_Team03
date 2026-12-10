@@ -1,4 +1,6 @@
-import { router } from "expo-router";
+import BottomNav from '@/components/BottomNav';
+import MoodiHeader from '@/components/ui/MoodiHeader';
+import { MOODI_THEME } from '@/theme/moodiTheme';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -14,6 +16,7 @@ export default function Index() {
       return;
     }
 
+    
     const timer = setTimeout(() => {
       setSecondsLeft((seconds) => seconds - 1);
     }, 1000);
@@ -36,11 +39,15 @@ export default function Index() {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../../assets/images/Mochi-moonlit-nook.png')}
+        source={require('@/assets/images/Mochi-moonlit-nook.png')}
         style={styles.image}
       />
-      <Text style={styles.header}>✧Moodi✧</Text>
-      <Text style={styles.text}>Focus Mode</Text>
+      <View style={styles.headerWrapper}>
+              <MoodiHeader 
+                title=""
+                backTo="/" 
+              />
+            </View>
 
       <Text style={styles.timerDisplay} accessibilityLiveRegion="polite">
         {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
@@ -82,49 +89,7 @@ export default function Index() {
           <Text style={styles.controlLabel}>End early</Text>
         </Pressable>
       </View>
-            <View style={styles.bottomNav}>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../")}
-        >
-          <Text style={styles.navIcon}>⌂</Text>
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../explore")}
-        >
-          <Text style={styles.navIcon}>◉</Text>
-          <Text style={styles.navText}>Explore</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination")}
-        >
-          <Text style={styles.navIcon}>✓</Text>
-          <Text style={styles.navText}>Moodi</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination/choose-task")}
-        >
-          <Text style={styles.navIcon}>☑</Text>
-          <Text style={styles.navText}>Tasks</Text>
-        </Pressable>
-
-        <Pressable
-          style={styles.navItem}
-          onPress={() => router.navigate("../procrastination/progress")}
-        >
-          <Text style={styles.navIcon}>▥</Text>
-          <Text style={styles.navText}>Progress</Text>
-        </Pressable>
-
-      </View>
+      <BottomNav />
     </View>
   );
 }
@@ -132,42 +97,44 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: MOODI_THEME.colors.bgDeep,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: MOODI_THEME.spacing.screenPadding,
   },
   image: {
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFill,
     resizeMode: 'cover',
+  },
+  headerWrapper: {
     position: 'absolute',
-    top: 0,
-    left: 0,
+    top: 40,
     right: 0,
-    bottom: 0,
+    left: 0,
+    zIndex: 10,
   },
   header: {
-    color: "#D58BF3",
+    color: MOODI_THEME.colors.textLabel,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
+    fontSize: MOODI_THEME.typography.cardTitle,
     fontWeight: "bold",
     marginBottom: 10,
     textAlign: 'center',
   },
   text: {
-    color: "#fff",
+    color: MOODI_THEME.colors.textPrimary,
     fontFamily: 'Nunito_700Bold',
-    fontSize: 28,
+    fontSize: MOODI_THEME.typography.screenTitle,
     fontWeight: "bold",
-    marginBottom: 100,
+    marginBottom: 40,
     textAlign: 'center',
   },
   timerDisplay: {
-    color: '#FFFFFF',
+    color: MOODI_THEME.colors.textPrimary,
     fontFamily: 'Nunito_700Bold',
     fontSize: 48,
     fontWeight: 'bold',
-    marginBottom: 300,
+    marginBottom: 40,
     textAlign: 'center',
   },
   timerControls: {
@@ -175,10 +142,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    backgroundColor: '#391C5B',
-    borderColor: '#FFD700',
+    backgroundColor: MOODI_THEME.colors.cardBgHero,
+    borderColor: MOODI_THEME.colors.gold,
     borderWidth: 1,
-    borderRadius: 60,
+    borderRadius: MOODI_THEME.radius.pill,
     paddingVertical: 10,
     paddingHorizontal: 8,
     marginTop: 18,
@@ -193,56 +160,24 @@ const styles = StyleSheet.create({
   controlIcon: {
     width: 56,
     height: 56,
-    borderRadius: 28,
-    backgroundColor: '#6A0DAD',
-    borderColor: '#FFD700',
+    borderRadius: MOODI_THEME.radius.pill,
+    backgroundColor: MOODI_THEME.colors.primary,
+    borderColor: MOODI_THEME.colors.primaryBorder,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   controlIconText: {
-    color: '#FFFFFF',
+    color: MOODI_THEME.colors.textPrimary,
     fontSize: 30,
     lineHeight: 36,
     textAlign: 'center',
   },
   controlLabel: {
-    color: '#FFFFFF',
-    fontSize: 14,
+    color: MOODI_THEME.colors.textSecondary,
+    fontSize: MOODI_THEME.typography.label,
     fontWeight: '600',
     marginTop: 5,
-    textAlign: 'center',
-  },
-    bottomNav: {
-    position: 'absolute',
-    bottom: 20,
-    left: 16,
-    right: 16,
-    backgroundColor: '#2A093F',
-    borderRadius: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderWidth: 1,
-    borderColor: '#A64AE4',
-  },
-
-  navItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-
-  navIcon: {
-    color: '#FFFFFF',
-    fontSize: 22,
-  },
-
-  navText: {
-    color: '#E3CFEA',
-    fontSize: 10,
-    marginTop: 3,
     textAlign: 'center',
   },
 });
