@@ -65,8 +65,7 @@ export default function ChooseTaskScreen() {
   };
 
   const chooseCustomTask = () => {
-    setSelectedTask(customTaskId);
-    setCustomMode(true);
+    router.push('/tasks/add-task');
   };
 
   const continueToBreakdown = () => {
@@ -572,4 +571,5 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
 });
+
 
