@@ -36,7 +36,7 @@ export default function CreatePasskey() {
       });
 
       if(result.success){
-        router.replace('./MoodiWelcome/PasskeyCreated');
+        router.replace('/MoodiWelcome/PasskeyCreated');
       }
     } catch{
       Alert.alert('Error', 'An error occurred during authentication.');
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   imageContainer: {         //styles the image container to be centered and aligned properly
     flex: Platform.select({ web: undefined, default: 1 }),
     paddingTop: Platform.select({ web: 40, default: 40 }),
-    transform: Platform.select({ web: [], default: [{ scale: .80}] }),
+    transform: Platform.select({ web: [], default: [{ scale: .85}] }),
   },
   description: {
     color: '#fff',
