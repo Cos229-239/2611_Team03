@@ -23,7 +23,7 @@ export default function AccountCreation() {
       }
       return;
     }
-    router.replace('/MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
+    router.replace('./MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
   }
   return (
     <SafeAreaView style={styles.container}>

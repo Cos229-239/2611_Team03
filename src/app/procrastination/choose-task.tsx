@@ -386,7 +386,7 @@ export default function ChooseTaskScreen() {
           <View style={styles.topBar}>
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.push('/procrastination')}
+              onPress={() => router.push('./procrastination')}
               style={styles.backButton}
             >
               <Text style={styles.backText}>‹ Back</Text>
