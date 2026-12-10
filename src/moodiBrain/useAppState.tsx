@@ -84,13 +84,15 @@ const INITIAL_TASKS: Task[] = [
 interface AppState {
   currentRole: FamilyRole;      // Active view mode ('child' or 'parent')
   tasks: Task[];                // Full list of family tasks across all dates
-  selectedDate: string;         // 'YYYY-MM-DD' date currently highlighted on the calendar
+  selectedDate: string;
+  userProfile: { displayName: string; userEmail: string };         // 'YYYY-MM-DD' date currently highlighted on the calendar
   petSync: PetRewardSync;       // Shared treat wallet, streak count, and mood sync for Mochi
   petStats: PetStats;           // Detailed 0-100 health, happiness, energy, and bond stats
 
   // Actions that UI screens can trigger
   setCurrentRole: (role: FamilyRole) => void;
   setSelectedDate: (date: string) => void;
+  updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   addTask: (newTask: {
     title: string;
     description?: string;
@@ -116,6 +118,7 @@ export const useAppState = create<AppState>((set) => ({
   currentRole: 'child',
   tasks: INITIAL_TASKS,
   selectedDate: getTodayISO(),
+  userProfile: { displayName: 'Mochi Explorer', userEmail: 'family@moodi.app' },
   petSync: {
     treatsBalance: 3,
     happinessLevel: STARTING_STATS.happiness,
@@ -129,6 +132,7 @@ export const useAppState = create<AppState>((set) => ({
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
+  updateUserProfile: (profile) => set((state) => ({ userProfile: { ...state.userProfile, displayName: profile.displayName !== undefined ? profile.displayName.trim() : state.userProfile.displayName, userEmail: profile.userEmail !== undefined ? profile.userEmail.trim() : state.userProfile.userEmail } })),
 
   // Creates a new task, calculates its treat reward from effort, and adds it to the list
   addTask: (newTask) =>
@@ -249,3 +253,4 @@ export const useAppState = create<AppState>((set) => ({
       };
     }),
 }));
+
