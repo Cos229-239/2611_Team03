@@ -1,4 +1,6 @@
-﻿// Shared design tokens aligned with Moodi's unified royal-plum & gold UI system
+﻿// Shared design tokens for Moodi's unified purple & gold look across all screens
+import { Platform } from 'react-native';
+
 export const MOODI_THEME = {
   colors: {
     // Backgrounds & gradients
@@ -7,53 +9,58 @@ export const MOODI_THEME = {
     surfaceDark: '#351052',
 
     // Bottom navigation bar
-    navBar: '#2A093F',
-    navActivePill: '#A935DD',
-    navText: '#E3CFEA',
+    navBar: '#5F2185',
+    navBorder: '#6A0DAD',
+    navActivePill: '#6A0DAD',
+    navActiveBorder: '#FFD700',
+    navText: '#E9D8FD',
     navTextActive: '#FFFFFF',
+    navIconActive: '#FFD700',
 
     // Cards & containers
     cardBg: '#5F2185',
     cardBgHero: '#45106D',
     cardBgSoft: '#531778',
-    cardBgHighlight: '#8B2FC9',
+    cardBgHighlight: '#6A0DAD',
     cardBgLight: '#F8E3F4',
-    cardBorder: '#B762E3',
+    cardBorder: '#6A0DAD',
     cardBorderHero: '#A64AE4',
-    cardBorderHighlight: '#D9A3FF',
+    cardBorderHighlight: '#FFD700',
 
     // Buttons & accents
-    primary: '#7B2CBF',
-    primaryBorder: '#FFD33D',
-    gold: '#FFD33D',
+    primary: '#6A0DAD',
+    primaryBorder: '#FFD700',
+    gold: '#FFD700',
     goldBorder: '#FFF1A2',
-    goldText: '#44135D',
+    goldText: '#24003D',
     ghostBg: 'rgba(255, 255, 255, 0.1)',
 
     // Status & feedback
     success: '#B9F29B',
-    successText: '#321143',
-    pillBg: '#E8C7F6',
-    pillText: '#321143',
+    successText: '#24003D',
+    pillBg: '#E9D8FD',
+    pillText: '#24003D',
 
     // Text hierarchy
     textPrimary: '#FFFFFF',
     textSecondary: '#F1DFFC',
-    textMuted: '#E8D7F2',
+    textMuted: '#E9D8FD',
     textLabel: '#E7C9F7',
-    textDark: '#42145E',
+    textDark: '#24003D',
 
     // Form inputs
     inputBg: 'rgba(255, 255, 255, 0.08)',
+    inputBgLight: '#FFFFFF',
+    inputBorderLight: '#CCCCCC',
   },
   radius: {
     hero: 26,
-    card: 24,
-    cardCompact: 22,
-    button: 20,
-    buttonCompact: 17,
-    nav: 24,
-    navPill: 20,
+    card: 18,
+    cardCompact: 16,
+    button: 18,
+    buttonCompact: 16,
+    nav: 22,
+    navPill: 16,
     pill: 999,
   },
   spacing: {
@@ -61,6 +68,10 @@ export const MOODI_THEME = {
     cardPadding: 16,
     heroPadding: 20,
     gap: 14,
+  },
+  layout: {
+    maxContentWidth: Platform.select({ web: 700, default: 450 }),
+    maxNavWidth: Platform.select({ web: 700, default: undefined }),
   },
   typography: {
     heroTitle: 34,
@@ -71,6 +82,6 @@ export const MOODI_THEME = {
     body: 15,
     label: 14,
     caption: 12,
-    navLabel: 10,
+    navLabel: 11,
   },
 } as const;

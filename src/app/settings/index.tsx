@@ -1,5 +1,5 @@
 ﻿// Account and family profile settings screen wired to MOODI_THEME and BottomNav
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -22,14 +22,20 @@ import MoodiHeader from '../../components/ui/MoodiHeader';
 import BottomNav from '../../components/BottomNav';
 
 export default function SettingsScreen() {
-  const { currentRole, setCurrentRole, petSync } = useAppState();
+  const { currentRole, setCurrentRole, petSync, userProfile, updateUserProfile } = useAppState();
 
-  const [displayName, setDisplayName] = useState('Mochi Explorer');
-  const [email, setEmail] = useState('family@moodi.app');
+  const [displayName, setDisplayName] = useState(userProfile.displayName);
+  const [email, setEmail] = useState(userProfile.userEmail);
+
+  useEffect(() => {
+    setDisplayName(userProfile.displayName);
+    setEmail(userProfile.userEmail);
+  }, [userProfile.displayName, userProfile.userEmail]);
   const [gentleReminders, setGentleReminders] = useState(true);
   const [savedNotice, setSavedNotice] = useState('');
 
   const handleSaveProfile = () => {
+    updateUserProfile({ displayName, userEmail: email });
     setSavedNotice('Account settings saved!');
     if (Platform.OS !== 'web') {
       Alert.alert('Saved', 'Your account settings have been updated.');
@@ -160,7 +166,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   gradient: { flex: 1 },
   safeArea: { flex: 1 },
-  scrollContent: {
+  scrollContent: { width: '100%', maxWidth: MOODI_THEME.layout.maxContentWidth, alignSelf: 'center',
     paddingHorizontal: MOODI_THEME.spacing.screenPadding,
     paddingBottom: 24,
     gap: 14,
@@ -254,3 +260,5 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+

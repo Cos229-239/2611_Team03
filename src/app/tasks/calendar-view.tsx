@@ -1,6 +1,7 @@
 // Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -75,12 +76,21 @@ export default function CalendarTaskMainScreen() {
     petSync,
     petStats,
     completeTask,
+    undoCompleteTask,
     approveTask,
     feedPet,
+    photoReview,
+    approvePhotoReview,
+    denyPhotoReview,
+    setActiveBreakDownTask,
+    breakDownSteps,
+    progressPhotos,
   } = useAppState();
 
   // Toggles between focused Daily task list and full 7-day Weekly task list (no monthly view)
   const [calendarMode, setCalendarMode] = useState<'daily' | 'weekly'>('daily');
+  const [parentFilter, setParentFilter] = useState<'adult' | 'kids' | 'all'>('adult');
+  const [showPhotoPreview, setShowPhotoPreview] = useState(true);
 
   const weekDays = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
 
@@ -97,17 +107,28 @@ export default function CalendarTaskMainScreen() {
     () => weekDays.find((d) => d.iso === selectedDate),
     [weekDays, selectedDate]
   );
+  const roleScopedTasks = useMemo(() => {
+    if (currentRole === 'child') {
+      return tasks.filter((t) => t.assignedTo !== 'parent-1');
+    }
+    if (parentFilter === 'adult') {
+      return tasks.filter((t) => t.assignedTo === 'parent-1');
+    }
+    if (parentFilter === 'kids') {
+      return tasks.filter((t) => t.assignedTo !== 'parent-1');
+    }
+    return tasks;
+  }, [tasks, currentRole, parentFilter]);
 
   // Daily mode shows only tasks for the tapped day pill; Weekly mode shows all tasks across the 7-day strip
   const visibleTasks = useMemo(() => {
     if (calendarMode === 'daily') {
-      return tasks.filter((t) => t.targetDate === selectedDate);
+      return roleScopedTasks.filter((t) => t.targetDate === selectedDate);
     }
     const weekISOSet = new Set(weekDays.map((d) => d.iso));
-    return tasks
-      .filter((t) => weekISOSet.has(t.targetDate))
+    return roleScopedTasks.filter((t) => weekISOSet.has(t.targetDate) && t.targetDate >= selectedDate)
       .sort((a, b) => a.targetDate.localeCompare(b.targetDate));
-  }, [tasks, selectedDate, calendarMode, weekDays]);
+  }, [roleScopedTasks, selectedDate, calendarMode, weekDays]);
 
   // Renders an individual task card with treat reward, timing badge, and role-aware actions
   const renderTaskCard = (task: Task) => {
@@ -172,9 +193,17 @@ export default function CalendarTaskMainScreen() {
         {/* Role-based completion or parent approval button */}
         <View style={styles.actionRow}>
           {isCompleted ? (
-            <View style={styles.doneBadge}>
-              <Text style={styles.doneBadgeText}>Completed</Text>
-            </View>
+            <>
+                <View style={styles.doneBadge}>
+                  <Text style={styles.doneBadgeText}>Completed</Text>
+                </View>
+                <Pressable
+                  style={styles.breakDownBtn}
+                  onPress={() => undoCompleteTask(task.id)}
+                >
+                  <Text style={styles.breakDownBtnText}>Undo</Text>
+                </Pressable>
+              </>
           ) : isPending ? (
             currentRole === 'parent' ? (
               <Pressable
@@ -184,23 +213,42 @@ export default function CalendarTaskMainScreen() {
                 <Text style={styles.approveBtnText}>Approve & Give Treats</Text>
               </Pressable>
             ) : (
-              <View style={styles.pendingBadge}>
-                <Text style={styles.pendingBadgeText}>Waiting on Parent Review</Text>
-              </View>
+              <>
+                  <View style={styles.pendingBadge}>
+                    <Text style={styles.pendingBadgeText}>Waiting on Parent Review</Text>
+                  </View>
+                  <Pressable
+                    style={styles.breakDownBtn}
+                    onPress={() => undoCompleteTask(task.id)}
+                  >
+                    <Text style={styles.breakDownBtnText}>Undo</Text>
+                  </Pressable>
+                </>
             )
           ) : (
             <>
               {/* Lets the user break down a task they're stuck on */}
               <Pressable
                 style={styles.breakDownBtn}
-                onPress={() =>
+                onPress={() => {
+                  setActiveBreakDownTask(task.title);
                   router.push({
                     pathname: '/procrastination/progress',
                     params: { task: task.title },
-                  })
-                }
+                  });
+                }}
               >
                 <Text style={styles.breakDownBtnText}>Break It Down</Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.breakDownBtn}
+                onPress={() => {
+                  setActiveBreakDownTask(task.title);
+                  router.push('/procrastination');
+                }}
+              >
+                <Text style={styles.breakDownBtnText}>Proof Photo</Text>
               </Pressable>
 
               <Pressable
@@ -276,7 +324,7 @@ export default function CalendarTaskMainScreen() {
               <Text style={styles.mochiFace}>(• ‿ •)</Text>
               <View>
                 <Text style={styles.mochiName}>
-                  Mochi • {petSync.streakDays}d Streak  ›
+                  Mochi • {petSync.streakDays}d Streak  •
                 </Text>
                 <Text style={styles.mochiStatsText}>
                   Happy {petStats.happiness}% • Health {petStats.health}% • Energy {petStats.energy}%
@@ -287,14 +335,104 @@ export default function CalendarTaskMainScreen() {
             <Pressable
               style={[
                 styles.feedBtn,
-                petSync.treatsBalance === 0 && styles.feedBtnDisabled,
+                (petSync.treatsBalance < 3 || petStats.health >= 90) && styles.feedBtnDisabled,
               ]}
-              onPress={() => feedPet(1, 'PET_FED_FOOD')}
-              disabled={petSync.treatsBalance === 0}
+              onPress={() => feedPet(3, 'PET_FED_FOOD')}
+              disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
               <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
             </Pressable>
           </MoodiCard>
+          {/* Parent Notification: Child Progress Photo Review */}
+          {currentRole === 'parent' && photoReview && photoReview.status === 'pending' ? (
+            <MoodiCard variant="hero" style={styles.reviewAlertCard}>
+              <View style={styles.reviewAlertHeader}>
+                <View style={styles.taskTitleWrap}>
+                  <Text style={styles.reviewAlertBadge}>NEW PHOTO PROOF</Text>
+                  <Text style={styles.reviewAlertTitle}>
+                    {photoReview.taskTitle}
+                  </Text>
+                  <Text style={styles.reviewAlertSub}>
+                    Submitted {photoReview.slot} photo at {photoReview.submittedAt}
+                  </Text>
+                </View>
+
+                <Pressable
+                  style={styles.viewPhotoBtn}
+                  onPress={() => setShowPhotoPreview((prev) => !prev)}
+                >
+                  <Text style={styles.viewPhotoBtnText}>
+                    {showPhotoPreview ? 'Hide Photo' : 'View Photo'}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {showPhotoPreview ? (
+                <View style={styles.photoPreviewRow}>
+                  {photoReview.beforeUri ? (
+                    <View style={styles.photoPreviewCol}>
+                      <Text style={styles.photoPreviewLabel}>Before</Text>
+                      <Image
+                        source={{ uri: photoReview.beforeUri }}
+                        style={styles.photoPreviewImg}
+                        resizeMode="cover"
+                      />
+                    </View>
+                  ) : null}
+
+                  <View style={styles.photoPreviewCol}>
+                    <Text style={styles.photoPreviewLabel}>
+                      {photoReview.slot === 'after' ? 'After' : 'Submitted'}
+                    </Text>
+                    <Image
+                      source={{ uri: photoReview.afterUri || photoReview.photoUri }}
+                      style={styles.photoPreviewImg}
+                      resizeMode="cover"
+                    />
+                  </View>
+                </View>
+              ) : null}
+
+              <View style={styles.reviewActionsRow}>
+                <Pressable
+                  style={styles.denyBtn}
+                  onPress={denyPhotoReview}
+                >
+                  <Text style={styles.denyBtnText}>Deny (-1 Treat & Send Back)</Text>
+                </Pressable>
+
+                <Pressable
+                  style={styles.approveBtn}
+                  onPress={approvePhotoReview}
+                >
+                  <Text style={styles.approveBtnText}>Approve & Give Treats</Text>
+                </Pressable>
+              </View>
+            </MoodiCard>
+          ) : null}
+
+          {/* Child Notification: Photo Denied - Sent Back to Work */}
+          {currentRole === 'child' && photoReview && photoReview.status === 'denied' ? (
+            <MoodiCard variant="soft" style={styles.deniedAlertCard}>
+              <View style={styles.taskTitleWrap}>
+                <Text style={styles.deniedAlertTitle}>
+                  Sent Back: {photoReview.taskTitle}
+                </Text>
+                <Text style={styles.deniedAlertSub}>
+                  Parent asked you to keep working on this (-1 treat). Retake your photo when ready!
+                </Text>
+              </View>
+              <Pressable
+                style={styles.redoBtn}
+                onPress={() => {
+                  setActiveBreakDownTask(photoReview.taskTitle);
+                  router.push('/procrastination');
+                }}
+              >
+                <Text style={styles.redoBtnText}>Redo</Text>
+              </Pressable>
+            </MoodiCard>
+          ) : null}
 
           {/* Schedule Header & Daily / Weekly Mode Toggle (No Monthly View) */}
           <View style={styles.sectionHeader}>
@@ -314,7 +452,7 @@ export default function CalendarTaskMainScreen() {
                 onPress={() => setSelectedDate(shiftISODate(selectedDate, 7))}
                 style={styles.weekArrowBtn}
               >
-                <Text style={styles.weekArrowText}>›</Text>
+                <Text style={styles.weekArrowText}>‹</Text>
               </Pressable>
             </View>
 
@@ -338,7 +476,7 @@ export default function CalendarTaskMainScreen() {
           <MoodiCard variant="soft" style={styles.weekStrip}>
             {weekDays.map((item) => {
               const isSelected = item.iso === selectedDate;
-              const hasTasks = tasks.some((t) => t.targetDate === item.iso);
+              const hasTasks = roleScopedTasks.some((t) => t.targetDate === item.iso);
               return (
                 <Pressable
                   key={item.iso}
@@ -362,6 +500,29 @@ export default function CalendarTaskMainScreen() {
               );
             })}
           </MoodiCard>
+          {/* Parent Calendar Filter: My Adult Schedule vs Kids Missions vs All */}
+          {currentRole === 'parent' ? (
+            <View style={styles.modeToggle}>
+              <Pressable
+                onPress={() => setParentFilter('adult')}
+                style={[styles.modeBtn, parentFilter === 'adult' && styles.modeBtnActive]}
+              >
+                <Text style={styles.modeBtnText}>My Schedule</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setParentFilter('kids')}
+                style={[styles.modeBtn, parentFilter === 'kids' && styles.modeBtnActive]}
+              >
+                <Text style={styles.modeBtnText}>Kids Missions</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setParentFilter('all')}
+                style={[styles.modeBtn, parentFilter === 'all' && styles.modeBtnActive]}
+              >
+                <Text style={styles.modeBtnText}>All</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {/* Task List Header & Add Task Navigation Button */}
           <View style={styles.sectionHeader}>
@@ -369,10 +530,10 @@ export default function CalendarTaskMainScreen() {
               {calendarMode === 'daily'
                 ? currentRole === 'child'
                   ? `Today's Missions (${visibleTasks.length})`
-                  : `Day Tasks (${visibleTasks.length})`
+                  : parentFilter === 'adult' ? `My Tasks (${visibleTasks.length})` : parentFilter === 'kids' ? `Kids Tasks (${visibleTasks.length})` : `Family Tasks (${visibleTasks.length})`
                 : currentRole === 'child'
                 ? `This Week's Missions (${visibleTasks.length})`
-                : `Week Tasks (${visibleTasks.length})`}
+                : parentFilter === 'adult' ? `My Week (${visibleTasks.length})` : parentFilter === 'kids' ? `Kids Week (${visibleTasks.length})` : `Family Week (${visibleTasks.length})`}
             </Text>
 
             <Pressable
@@ -412,7 +573,7 @@ export default function CalendarTaskMainScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   safeArea: { flex: 1 },
-  scrollContent: { padding: 18, paddingBottom: 40, gap: 14 },
+  scrollContent: { width: '100%', maxWidth: MOODI_THEME.layout.maxContentWidth, alignSelf: 'center', padding: 18, paddingBottom: 40, gap: 14 },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -428,25 +589,25 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   roleBtn: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999 },
-  roleBtnActive: { backgroundColor: 'MOODI_THEME.colors.navActivePill' },
+  roleBtnActive: { backgroundColor: MOODI_THEME.colors.navActivePill },
   roleBtnText: { color: '#c9a7ff', fontWeight: '600', fontSize: 13 },
   roleBtnTextActive: { color: '#ffffff' },
   mochiCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'MOODI_THEME.colors.cardBgHero',
+    backgroundColor: MOODI_THEME.colors.cardBgHero,
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
   },
   mochiLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
   mochiFace: { fontSize: 22, color: '#ffc4dc', fontWeight: '700' },
   mochiName: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   mochiStatsText: { color: '#d8b4fe', fontSize: 11, marginTop: 2 },
   feedBtn: {
-    backgroundColor: 'MOODI_THEME.colors.gold',
+    backgroundColor: MOODI_THEME.colors.gold,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 12,
@@ -485,16 +646,16 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   modeBtn: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
-  modeBtnActive: { backgroundColor: 'MOODI_THEME.colors.primary' },
+  modeBtnActive: { backgroundColor: MOODI_THEME.colors.primary },
   modeBtnText: { color: '#ffffff', fontSize: 12, fontWeight: '600' },
   weekStrip: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderRadius: 16,
     padding: 10,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
   },
   dayPill: {
     alignItems: 'center',
@@ -502,7 +663,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     borderRadius: 12,
   },
-  dayPillActive: { backgroundColor: 'MOODI_THEME.colors.navActivePill' },
+  dayPillActive: { backgroundColor: MOODI_THEME.colors.navActivePill },
   dayShort: { color: '#c9a7ff', fontSize: 11, fontWeight: '600' },
   dayNum: { color: '#ffffff', fontSize: 16, fontWeight: '700', marginTop: 2 },
   dayTextActive: { color: '#ffffff' },
@@ -514,18 +675,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addBtn: {
-    backgroundColor: 'MOODI_THEME.colors.navActivePill',
+    backgroundColor: MOODI_THEME.colors.navActivePill,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 999,
   },
   addBtnText: { color: '#ffffff', fontWeight: '700', fontSize: 13 },
   taskCard: {
-    backgroundColor: 'MOODI_THEME.colors.cardBg',
+    backgroundColor: MOODI_THEME.colors.cardBg,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     gap: 10,
   },
   taskCardCompleted: { opacity: 0.68 },
@@ -566,21 +727,21 @@ const styles = StyleSheet.create({
   breakDownBtn: {
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
   },
   breakDownBtnText: { color: '#E2D9F3', fontWeight: '700', fontSize: 13 },
   completeBtn: {
-    backgroundColor: 'MOODI_THEME.colors.success',
+    backgroundColor: MOODI_THEME.colors.success,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
   },
   completeBtnText: { color: '#052e16', fontWeight: '800', fontSize: 13 },
   approveBtn: {
-    backgroundColor: 'MOODI_THEME.colors.gold',
+    backgroundColor: MOODI_THEME.colors.gold,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -600,14 +761,135 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   doneBadgeText: { color: '#6ee7b7', fontSize: 12, fontWeight: '700' },
+  reviewAlertCard: {
+    backgroundColor: MOODI_THEME.colors.cardBgHero,
+    borderRadius: MOODI_THEME.radius.card,
+    padding: MOODI_THEME.spacing.cardPadding,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorderHighlight,
+    gap: 12,
+  },
+  reviewAlertHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+  },
+  reviewAlertBadge: {
+    color: MOODI_THEME.colors.gold,
+    fontSize: MOODI_THEME.typography.navLabel,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  reviewAlertTitle: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: MOODI_THEME.typography.body,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  reviewAlertSub: {
+    color: MOODI_THEME.colors.textMuted,
+    fontSize: MOODI_THEME.typography.caption,
+    marginTop: 2,
+  },
+  viewPhotoBtn: {
+    backgroundColor: MOODI_THEME.colors.ghostBg,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: MOODI_THEME.radius.buttonCompact,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.cardBorder,
+  },
+  viewPhotoBtnText: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: MOODI_THEME.typography.caption,
+    fontWeight: '700',
+  },
+  photoPreviewRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  photoPreviewCol: {
+    flex: 1,
+    gap: 4,
+  },
+  photoPreviewLabel: {
+    color: MOODI_THEME.colors.textLabel,
+    fontSize: MOODI_THEME.typography.navLabel,
+    fontWeight: '700',
+  },
+  photoPreviewImg: {
+    width: '100%',
+    height: 150,
+    borderRadius: MOODI_THEME.radius.cardCompact,
+    backgroundColor: MOODI_THEME.colors.surfaceDark,
+  },
+  reviewActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  denyBtn: {
+    backgroundColor: 'rgba(248, 113, 113, 0.2)',
+    borderWidth: 1,
+    borderColor: '#f87171',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: MOODI_THEME.radius.buttonCompact,
+  },
+  denyBtnText: {
+    color: '#fca5a5',
+    fontWeight: '800',
+    fontSize: MOODI_THEME.typography.caption,
+  },
+  deniedAlertCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
+    borderRadius: MOODI_THEME.radius.cardCompact,
+    padding: MOODI_THEME.spacing.cardPadding,
+    borderWidth: 1,
+    borderColor: '#f87171',
+    gap: 10,
+  },
+  deniedAlertTitle: {
+    color: '#fca5a5',
+    fontSize: MOODI_THEME.typography.label,
+    fontWeight: '800',
+  },
+  deniedAlertSub: {
+    color: MOODI_THEME.colors.textSecondary,
+    fontSize: MOODI_THEME.typography.caption,
+    marginTop: 2,
+  },
+  redoBtn: {
+    backgroundColor: MOODI_THEME.colors.primary,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.primaryBorder,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: MOODI_THEME.radius.buttonCompact,
+  },
+  redoBtnText: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontWeight: '800',
+    fontSize: MOODI_THEME.typography.caption,
+  },
   emptyCard: {
-    backgroundColor: 'MOODI_THEME.colors.cardBgSoft',
+    backgroundColor: MOODI_THEME.colors.cardBgSoft,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'MOODI_THEME.colors.cardBorder',
+    borderColor: MOODI_THEME.colors.cardBorder,
   },
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+
+
+
+
+
