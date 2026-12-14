@@ -74,6 +74,14 @@ export default function CreatePasskey() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
+        <View style={styles.topBar}>
+          <Pressable
+            style={styles.skipButton}
+            onPress={() => router.replace('/onboarding')}
+          >
+            <Text style={styles.skipButtonText}>Skip</Text>
+          </Pressable>
+        </View>
         <Text style={styles.subtitle}>✧Moodi✧</Text>
                 <View style={styles.divider} />
         <Text style={styles.title}>Create a Passkey</Text>
@@ -214,5 +222,26 @@ const styles = StyleSheet.create({
     width: '50%',
     height: 2,
     backgroundColor: '#6A0DAD',
+  },
+  topBar: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingTop: 8,
+  },
+  skipButton: {
+    backgroundColor: '#6A0DAD',
+    borderColor: '#FFD700',
+    borderRadius: 24,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+  },
+  skipButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });
