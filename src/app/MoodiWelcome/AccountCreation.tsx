@@ -27,6 +27,24 @@ export default function AccountCreation() {
       }
       return;
     }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;  // This line of code defines a regular expression pattern to validate the email format. It checks if the email contains characters before and after the "@" symbol and has a valid domain format.
+    if (!emailRegex.test(email)) {                     // This line of code checks if the email entered by the user matches the defined email format using the test() method. If the email does not match the format, it will display an alert message indicating that the email is invalid.
+      if(Platform.OS === 'web') {
+        alert('Please enter a valid email address.');
+      } else {
+        Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      }
+      return;
+    }
+
+    if (password.length < 9) {  // This line of code checks if the password entered by the user is less than 9 characters long. If it is, it will display an alert message indicating that the password must be at least 9 characters long.
+      if(Platform.OS === 'web') {
+        alert('Password must be at least 9 characters long.');
+      return;
+      }
+    }
+
     updateUserProfile({ displayName: displayName, userEmail: email});  // This line of code calls the updateUserProfile function, passing in an object with the email and displayName values. This function is responsible for updating the user's profile with the provided email and displayName.
     router.replace('/MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
   }
