@@ -1,24 +1,66 @@
 import BottomNav from '@/components/BottomNav';
 import MoodiHeader from '@/components/ui/MoodiHeader';
 import { MOODI_THEME } from '@/theme/moodiTheme';
-import { useEffect, useState } from 'react';
+import { useAudioPlayer } from 'expo-audio';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BackgroundImage = require('@/assets/images/Mochi-moonlit-nook.png');
+const ChimeSound = require('@/assets/sounds/chime.mp3');
+
+interface ChimeHandle {
+  play: () => void;
+}
+
+const ClientAudioPlayer = forwardRef<ChimeHandle>((_, ref) => {
+  const player = useAudioPlayer(ChimeSound);
+
+  useImperativeHandle(ref, () => ({
+    play: () => {
+      player.seekTo(0);
+      player.play();
+    },
+  }));
+
+  return null;
+});
+
+const ChimePlayer = forwardRef<ChimeHandle>((_, ref) => {
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  if (!isClient) return null;
+
+  return <ClientAudioPlayer ref={ref} />;
+});
 
 export default function Index() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
+  const chimeRef = useRef<ChimeHandle>(null);
+  const wasActive = useRef(false);
+
+  const playChime = () => {
+    chimeRef.current?.play();
+  };
 
   useEffect(() => {
     if (!timerRunning) return;
 
     if (secondsLeft <= 0) {
       setTimerRunning(false);
+      if (wasActive.current) {
+        playChime();
+        wasActive.current = false;
+      }
       return;
     }
 
+    wasActive.current = true;
     const timer = setTimeout(() => {
       setSecondsLeft((seconds) => seconds - 1);
     }, 1000);
@@ -34,12 +76,18 @@ export default function Index() {
   };
 
   const endTimerEarly = () => {
+    if (secondsLeft > 0) {
+      playChime();
+    }
+    wasActive.current = false;
     setTimerRunning(false);
     setSecondsLeft(0);
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <ChimePlayer ref={chimeRef} />
+
       <Image
         source={BackgroundImage}
         style={styles.backgroundImage}
@@ -55,10 +103,11 @@ export default function Index() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
-        <Text style={styles.timerDisplay} accessibilityLiveRegion="polite">
-          {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
-        </Text>
-
+        <View style={styles.timerCircle}>
+          <Text style={styles.timerDisplay} accessibilityLiveRegion="polite">
+            {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
+          </Text>
+        </View>
         <View style={styles.timerControls}>
           <Pressable
             style={styles.control}
@@ -131,12 +180,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: MOODI_THEME.spacing.screenPadding,
     paddingBottom: 24,
   },
+  timerCircle: {
+    width: 190,
+    height: 190,
+    borderRadius: MOODI_THEME.radius.pill,
+    backgroundColor: MOODI_THEME.colors.cardBgHero,
+    borderColor: MOODI_THEME.colors.gold,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 220,
+  },
   timerDisplay: {
     color: MOODI_THEME.colors.textPrimary,
     fontFamily: 'Nunito_700Bold',
     fontSize: 48,
     fontWeight: 'bold',
-    marginBottom: 300,
     textAlign: 'center',
   },
   timerControls: {
