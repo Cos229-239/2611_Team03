@@ -33,7 +33,6 @@ export default function Index() {
         </View>
 
         <Text style={styles.expText}>
-            Child’s Device{'\n'}
             Focus Mode is <Text style={styles.off}>OFF</Text> 
         </Text>
 
