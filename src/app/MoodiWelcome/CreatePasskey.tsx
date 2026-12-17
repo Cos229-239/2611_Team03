@@ -74,14 +74,6 @@ export default function CreatePasskey() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
-        <View style={styles.topBar}>
-          <Pressable
-            style={styles.skipButton}
-            onPress={() => router.replace('/Moodi_focus_front_end')}
-          >
-            <Text style={styles.skipButtonText}>Skip</Text>
-          </Pressable>
-        </View>
         <Text style={styles.subtitle}>✧Moodi✧</Text>
                 <View style={styles.divider} />
         <Text style={styles.title}>Create a Passkey</Text>
@@ -121,6 +113,12 @@ export default function CreatePasskey() {
             </Pressable>
           </View>
         </View>
+        <Pressable
+            style={styles.skipButton}
+            onPress={() => router.replace('/Moodi_focus_front_end')}
+          >
+            <Text style={styles.skipButtonText}>Skip</Text>
+          </Pressable>
         <View style={styles.imageContainer}>
           <ImageViewer imgSource={PlaceholderImage} />
         </View>
@@ -223,21 +221,13 @@ const styles = StyleSheet.create({
     height: 2,
     backgroundColor: '#6A0DAD',
   },
-  topBar: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    paddingTop: 8,
-  },
   skipButton: {
     backgroundColor: '#6A0DAD',
     borderColor: '#FFD700',
     borderRadius: 24,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    borderWidth: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 30,
+    borderWidth: 2,
   },
   skipButtonText: {
     color: '#FFFFFF',
