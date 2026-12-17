@@ -1,4 +1,4 @@
-// src/app/(tabs)/index.tsx
+// src/features/pet-oasis/OasisScreen.tsx  (route: src/app/(tabs)/PetOasis/index.tsx)
 // Pet Oasis, built from the HUD mockup.
 // Two arrangements of the SAME pieces, chosen by window shape:
 //   portrait  (phones):           vitals / Mochi / mood / inventory, stacked
@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { applyEvent, PetEvent, PetStats, STARTING_STATS } from '../../game/mochiBrain/stats';
 import { getMochiMood, MochiMood } from '../../game/mochiBrain/mood';
@@ -22,7 +22,7 @@ import { MochiStage } from '../../features/pet-oasis/components/MochiStage';
 import { InventoryItem, InventoryPanel } from '../../features/pet-oasis/components/InventoryPanel';
 import { useSpotlight } from '../../shared/tutorial/SpotlightProvider';
 import { OASIS_TUTORIAL } from '../../shared/tutorial/tutorialSteps';
-import { markTutorialSeen } from '../../shared/lib/onboarding';
+import { hasSeenIntro, hasSeenTutorial, markTutorialSeen } from '../../shared/lib/onboarding';
 import BottomNav from '../../components/BottomNav';
 
 const BACKDROP = require('../../../assets/images/pet-oasis/pet-oasis-backdrop.png');
@@ -60,12 +60,34 @@ export default function OasisScreen() {
   // The size checks keep a phone turned sideways in the compact portrait layout.
   const landscape = mounted && width > height && width >= LANDSCAPE_MIN_WIDTH && height >= LANDSCAPE_MIN_HEIGHT;
 
-  const handleLayout = () => {
-    if (tutorial === '1' && !tutorialStarted.current) {
-      tutorialStarted.current = true;
-      requestAnimationFrame(() => start(OASIS_TUTORIAL, markTutorialSeen));
-    }
-  };
+  // First-time order is enforced HERE, so it doesn't matter which path led to the Oasis:
+  //   intro not seen yet       → go to the intro (/onboarding) first
+  //   intro seen, tutorial not → run the spotlight tutorial (also runs when asked with ?tutorial=1)
+  // Finishing OR skipping the tutorial marks it seen. The short delay lets the HUD lay out first; the
+  // spotlight keeps re-measuring after that, so late layout changes are fine.
+  useEffect(() => {
+    if (!mounted || tutorialStarted.current) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    Promise.all([hasSeenIntro(), hasSeenTutorial()])
+      .catch(() => [true, true] as const) // storage unavailable: don't force anything
+      .then(([introSeen, seen]) => {
+        if (cancelled || tutorialStarted.current) return;
+        if (!introSeen) {
+          tutorialStarted.current = true; // don't re-check while we leave
+          router.replace('/onboarding');
+          return;
+        }
+        if (tutorial === '1' || !seen) {
+          tutorialStarted.current = true;
+          timer = setTimeout(() => start(OASIS_TUTORIAL, markTutorialSeen), 350);
+        }
+      });
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [mounted, tutorial, start]);
 
   const items: InventoryItem[] = [
     { key: 'food', label: 'Food', icon: 'food', onPress: () => send({ type: 'PET_FED_FOOD' }) },
@@ -120,14 +142,19 @@ export default function OasisScreen() {
   );
 
   const inventory = (
-    <InventoryPanel ref={registerTarget('action-bar')} items={items} onSleep={() => send({ type: 'PET_RESTED' })} />
+    <InventoryPanel
+      ref={registerTarget('action-bar')}
+      targetRef={registerTarget}
+      items={items}
+      onSleep={() => send({ type: 'PET_RESTED' })}
+    />
   );
 
   // Server render and the browser's first render are both this plain background, so they match.
   if (!mounted) return <View style={styles.root} />;
 
   return (
-    <View style={styles.root} onLayout={handleLayout}>
+    <View style={styles.root}>
       <Image source={BACKDROP} resizeMode="cover" blurRadius={2.45} style={styles.fill} />
       <LinearGradient
         colors={['rgba(18,7,38,0.55)', 'rgba(18,7,38,0)', 'rgba(18,7,38,0.7)']}
@@ -139,6 +166,7 @@ export default function OasisScreen() {
       <View style={[styles.column, landscape && styles.columnWide, { paddingTop: insets.top + (landscape ? 16 : 6), paddingBottom: LAYOUT.navBarSpace + insets.bottom }]}>
         <View style={styles.namePlate}>
           <Art name="sparkle" size={22} />
+          
           <Text style={styles.name}>Mochi</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={10}>
             <Art name="gear" size={20} />

@@ -34,7 +34,7 @@ export const ART: Record<ArtKey, ImageSourcePropType | undefined> = {
   happyFace: require('../../../assets/images/pet-oasis/hud/happiness-face-happy.png'), 
   bondHands: undefined, //   require('../../assets/images/hud/bond-hands.png')
   food:      require('../../../assets/images/pet-oasis/hud/food-item.png'),
-  snack: undefined, //       require('../../assets/images/hud/snack.png')
+  snack:     require('../../../assets/images/pet-oasis/hud/snack-item.png'),
   brush: undefined, //       require('../../assets/images/hud/brush.png')
   sleepBubble: undefined, // require('../../assets/images/hud/sleep-bubble.png')
   sparkle: undefined, //     require('../../assets/images/hud/sparkle.png')

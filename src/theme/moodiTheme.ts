@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 export const MOODI_THEME = {
   colors: {
-    // Backgrounds & gradients
+    // Backgrounds & gradients 
     bgGradient: ['#24003D', '#351052', '#1A002E'] as const,
     bgDeep: '#24003D',
     surfaceDark: '#351052',
