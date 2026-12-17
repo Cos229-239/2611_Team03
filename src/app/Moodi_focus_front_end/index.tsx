@@ -41,7 +41,7 @@ export default function Index() {
           variant="primary"
           style={styles.button}
           onPress={() => {
-            setCurrentRole('parent');
+            setCurrentRole('adult');
             router.navigate('/PetOasis');
           }}
         />
