@@ -31,7 +31,6 @@ export default function Index() {
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
       </View>
-      <BottomNav />
     </SafeAreaView>
   );
 }

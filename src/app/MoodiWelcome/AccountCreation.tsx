@@ -97,7 +97,6 @@ export default function AccountCreation() {
           />
         </View>
       </ScrollView>
-      <BottomNav />
     </SafeAreaView>
   );
 }
