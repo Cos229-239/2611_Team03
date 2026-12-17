@@ -1,4 +1,4 @@
-
+﻿
 import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
 import MoodiHeader from '@/components/ui/MoodiHeader';
@@ -41,8 +41,10 @@ export default function Index() {
           variant="primary"
           style={styles.button}
           onPress={() => {
+            // hey, I just jumped in and changed this real quick so I can get the supabase backend up and running. hope you don't mind. Just erase this comment and you're all set. -Antjuan
+            // setCurrentRole('parent');
             setCurrentRole('adult');
-            router.navigate('/PetOasis');
+            router.replace('/MoodiWelcome/AccountCreation');
           }}
         />
 
@@ -52,7 +54,7 @@ export default function Index() {
           style={styles.button}
           onPress={() => {
             setCurrentRole('child');
-            router.navigate('/PetOasis');
+            router.replace('/MoodiWelcome/AccountCreation');
           }}
         />
       </ScrollView>

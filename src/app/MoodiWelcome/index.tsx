@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+﻿import { router } from 'expo-router';
 import { Image, Platform, StyleSheet, Text, View, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,7 +26,7 @@ export default function Index() {
           <Button
             theme="primary"
             label="Get Started"
-            onPress={() => router.replace('/MoodiWelcome/AccountCreation')} 
+            onPress={() => router.replace('/Moodi_focus_front_end')} 
           />
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>

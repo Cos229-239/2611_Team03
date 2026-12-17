@@ -22,7 +22,17 @@ import MoodiHeader from '../../components/ui/MoodiHeader';
 import BottomNav from '../../components/BottomNav';
 
 export default function SettingsScreen() {
-  const { accountRole, currentRole, setCurrentRole, petSync, userProfile, updateUserProfile } = useAppState();
+  const {
+    accountRole,
+    currentRole,
+    setCurrentRole,
+    connectedChildren,
+    addConnectedChild,
+    fetchConnectedChildren,
+    petSync,
+    userProfile,
+    updateUserProfile,
+  } = useAppState();
 
   const [displayName, setDisplayName] = useState(userProfile.displayName);
   const [email, setEmail] = useState(userProfile.userEmail);
@@ -33,6 +43,19 @@ export default function SettingsScreen() {
   }, [userProfile.displayName, userProfile.userEmail]);
   const [gentleReminders, setGentleReminders] = useState(true);
   const [savedNotice, setSavedNotice] = useState('');
+  const [newChildName, setNewChildName] = useState('');
+
+  useEffect(() => {
+    void fetchConnectedChildren();
+  }, [fetchConnectedChildren]);
+
+  const handleAddChild = () => {
+    const trimmed = newChildName.trim();
+    if (!trimmed) return;
+    const id = 'kid-' + Date.now();
+    addConnectedChild({ id, displayName: trimmed });
+    setNewChildName('');
+  };
 
   const handleSaveProfile = () => {
     updateUserProfile({ displayName, userEmail: email });
@@ -156,6 +179,31 @@ export default function SettingsScreen() {
                 style={styles.halfBtn}
               />
             </View>
+          </MoodiCard>
+          <MoodiCard style={styles.card}>
+            <Text style={styles.switchTitle}>Connected Children</Text>
+            {connectedChildren.map((child) => (
+              <Text key={child.id} style={styles.statsLine}>
+                • {child.displayName} ({child.id})
+              </Text>
+            ))}
+            <TextInput
+              value={newChildName}
+              onChangeText={setNewChildName}
+              placeholder="Child display name"
+              placeholderTextColor={MOODI_THEME.colors.textSecondary}
+              style={{
+                borderWidth: 1,
+                borderColor: MOODI_THEME.colors.cardBorderHighlight,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                color: MOODI_THEME.colors.textPrimary,
+                marginTop: 10,
+                marginBottom: 10,
+              }}
+            />
+            <MoodiButton label="Add Child" onPress={handleAddChild} />
           </MoodiCard>
         </ScrollView>
 

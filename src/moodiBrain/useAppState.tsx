@@ -1,4 +1,5 @@
-﻿// Import Zustand's store builder to manage live app state across all screens
+﻿import { supabase } from '../lib/supabase';
+// Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -185,6 +186,7 @@ interface AppState {
   setAccountRole: (role: FamilyRole) => void;
   setCurrentRole: (role: FamilyRole) => void;
   addConnectedChild: (child: ConnectedChild) => void;
+  fetchConnectedChildren: () => Promise<void>;
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
@@ -290,7 +292,7 @@ export const useAppState = create<AppState>()(
   // Default initial state when the app opens
   accountRole: 'child',
   currentRole: 'child',
-  connectedChildren: [{ id: 'kid-1', displayName: 'Child' }],
+  connectedChildren: [],
   tasks: INITIAL_TASKS,
   selectedDate: getTodayISO(),
   userProfile: { displayName: 'Mochi Explorer', userEmail: 'family@moodi.app' },
@@ -334,7 +336,38 @@ export const useAppState = create<AppState>()(
   // Switches between Child Mission Board and Adult Planner/Review mode
   setAccountRole: (role) => set({ accountRole: role, currentRole: role }),
   setCurrentRole: (role) => set({ currentRole: role }),
-  addConnectedChild: (child) => set((state) => ({ connectedChildren: state.connectedChildren.some((c) => c.id === child.id) ? state.connectedChildren : [...state.connectedChildren, child] })),
+  addConnectedChild: (child) => {
+    set((state) => ({
+      connectedChildren: state.connectedChildren.some((c) => c.id === child.id)
+        ? state.connectedChildren
+        : [...state.connectedChildren, child],
+    }));
+    void supabase
+      .from('connected_children')
+      .upsert({ id: child.id, adult_id: 'adult-1', display_name: child.displayName })
+      .then(({ error }) => {
+        if (error) console.warn('Supabase addConnectedChild error:', error.message);
+      });
+  },
+  fetchConnectedChildren: async () => {
+    const { data, error } = await supabase
+      .from('connected_children')
+      .select('id, display_name')
+      .eq('adult_id', 'adult-1')
+      .order('created_at', { ascending: true });
+    if (error) {
+      console.warn('Supabase fetchConnectedChildren error:', error.message);
+      return;
+    }
+    if (data && data.length > 0) {
+      set({
+        connectedChildren: data.map((row) => ({
+          id: row.id,
+          displayName: row.display_name,
+        })),
+      });
+    }
+  },
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
