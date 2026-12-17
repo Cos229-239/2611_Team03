@@ -1,5 +1,4 @@
-// Unified bottom navigation bar wired to MOODI_THEME across all 5 core routes
-import React from 'react';
+﻿// Unified bottom navigation bar wired to MOODI_THEME across all 5 core routes
 import { router, usePathname } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MOODI_THEME } from '../theme/moodiTheme';
@@ -41,7 +40,7 @@ const NAV_ITEMS: {
   },
   {
     key: 'sos',
-    label: 'Break It Down',
+    label: 'Procrastination',
     icon: '⚡',
     route: '/procrastination',
     matchPrefixes: ['/procrastination'],
@@ -50,8 +49,8 @@ const NAV_ITEMS: {
     key: 'focus',
     label: 'Focus',
     icon: '⏱',
-    route: '/Moodi_focus_front_end',
-    matchPrefixes: ['/Moodi_focus_front_end'],
+    route: '/Moodi_focus_front_end/focus_mode_starter',
+    matchPrefixes: ['/Moodi_focus_front_end/focus_mode_starter',]
   },
   {
     key: 'settings',

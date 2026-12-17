@@ -1,7 +1,8 @@
-import BottomNav from '@/components/BottomNav';
+
 import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
 import MoodiHeader from '@/components/ui/MoodiHeader';
+import { useAppState } from '@/moodiBrain/useAppState';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from 'expo-router';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,16 +12,22 @@ const MascotImage = require('@/assets/images/Moodi-mascot.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function Index() {
+  const setCurrentRole = useAppState(
+    (state) => state.setCurrentRole
+  );
+
   return (
     <SafeAreaView style={styles.container}>
-       <Image
-              source={BackgroundImage}
+      <Image
+        source={BackgroundImage}
         style={styles.backgroundImage}
-            />
-    <MoodiHeader
+      />
+
+      <MoodiHeader
         title="Are you an Adult or a Child?"
         backTo="/"
       />
+
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
@@ -33,19 +40,22 @@ export default function Index() {
           label="I'm an Adult"
           variant="primary"
           style={styles.button}
-          onPress={() => router.navigate('/Moodi_focus_front_end/focus_mode_starter')}
+          onPress={() => {
+            setCurrentRole('parent');
+            router.navigate('/PetOasis');
+          }}
         />
 
         <MoodiButton
           label="I'm a Child"
           variant="gold"
           style={styles.button}
-          onPress={() => console.log('Child pressed')}
+          onPress={() => {
+            setCurrentRole('child');
+            router.navigate('/PetOasis');
+          }}
         />
       </ScrollView>
-
-      <BottomNav />
-      
     </SafeAreaView>
   );
 }

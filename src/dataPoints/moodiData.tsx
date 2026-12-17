@@ -1,5 +1,5 @@
-// Identifies whether the person creating an account or viewing the app is a parent or a child.
-export type FamilyRole = 'parent' | 'child';
+// Identifies whether the person creating an account or viewing the app is a adult or a child.
+export type FamilyRole = 'adult' | 'child';
 
 // Tracks task progress
 export type TaskProgress = 'planning' | 'planned' | 'crunch-time' | 'completed' | 'pending-review';
@@ -23,7 +23,7 @@ export interface Task {
   effort: TaskEffort;         // Effort required for task completion defined by TaskEffort type
   estimatedMinutes?: number;     // Optional estimated time in minutes to complete the task which will feed into the timingFeel and effort calculations
   treatReward: number;        //Exact number of treats earned when completed
-  requiresReview: boolean;        // Does task require review by parent before treat is given
+  requiresReview: boolean;        // Does task require review by adult before treat is given
   progress: TaskProgress;      // Current progress of task defined by TaskProgress type
 }
 

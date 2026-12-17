@@ -22,7 +22,7 @@ import MoodiHeader from '../../components/ui/MoodiHeader';
 import BottomNav from '../../components/BottomNav';
 
 export default function SettingsScreen() {
-  const { currentRole, setCurrentRole, petSync, userProfile, updateUserProfile } = useAppState();
+  const { accountRole, currentRole, setCurrentRole, petSync, userProfile, updateUserProfile } = useAppState();
 
   const [displayName, setDisplayName] = useState(userProfile.displayName);
   const [email, setEmail] = useState(userProfile.userEmail);
@@ -92,11 +92,12 @@ export default function SettingsScreen() {
             />
           </MoodiCard>
 
-          {/* Active Family Role Switcher */}
+          {/* Mode switcher: only available if original account is an adult account */}
+          {accountRole === 'adult' ? (
           <MoodiCard style={styles.card}>
             <Text style={styles.sectionTitle}>Active View Mode</Text>
             <Text style={styles.helperText}>
-              Switch between Kid View and Parent View across your calendar and tasks.
+              Switch between Adult Mode and Child Mode across your calendar, tasks, and pet oasis (including helping care for the child's pet when needed).
             </Text>
 
             <View style={styles.roleRow}>
@@ -104,17 +105,18 @@ export default function SettingsScreen() {
                 onPress={() => setCurrentRole('child')}
                 style={[styles.rolePill, currentRole === 'child' && styles.rolePillActive]}
               >
-                <Text style={styles.rolePillText}>Kid View</Text>
+                <Text style={styles.rolePillText}>Child View</Text>
               </Pressable>
 
               <Pressable
-                onPress={() => setCurrentRole('parent')}
-                style={[styles.rolePill, currentRole === 'parent' && styles.rolePillActive]}
+                onPress={() => setCurrentRole('adult')}
+                style={[styles.rolePill, currentRole === 'adult' && styles.rolePillActive]}
               >
-                <Text style={styles.rolePillText}>Parent View</Text>
+                <Text style={styles.rolePillText}>Adult View</Text>
               </Pressable>
             </View>
           </MoodiCard>
+          ) : null}
 
           {/* Preferences & Security Links */}
           <MoodiCard variant="soft" style={styles.card}>

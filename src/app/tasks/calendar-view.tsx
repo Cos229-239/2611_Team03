@@ -69,7 +69,6 @@ export default function CalendarTaskMainScreen() {
   // Pull live state and actions from our Zustand store
   const {
     currentRole,
-    setCurrentRole,
     tasks,
     selectedDate,
     setSelectedDate,
@@ -89,7 +88,7 @@ export default function CalendarTaskMainScreen() {
 
   // Toggles between focused Daily task list and full 7-day Weekly task list (no monthly view)
   const [calendarMode, setCalendarMode] = useState<'daily' | 'weekly'>('daily');
-  const [parentFilter, setParentFilter] = useState<'adult' | 'kids' | 'all'>('adult');
+  const [scheduleFilter, setParentFilter] = useState<'adult' | 'kids' | 'all'>('adult');
   const [showPhotoPreview, setShowPhotoPreview] = useState(true);
 
   const weekDays = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
@@ -109,16 +108,16 @@ export default function CalendarTaskMainScreen() {
   );
   const roleScopedTasks = useMemo(() => {
     if (currentRole === 'child') {
-      return tasks.filter((t) => t.assignedTo !== 'parent-1');
+      return tasks.filter((t) => t.assignedTo !== 'adult-1');
     }
-    if (parentFilter === 'adult') {
-      return tasks.filter((t) => t.assignedTo === 'parent-1');
+    if (scheduleFilter === 'adult') {
+      return tasks.filter((t) => t.assignedTo === 'adult-1');
     }
-    if (parentFilter === 'kids') {
-      return tasks.filter((t) => t.assignedTo !== 'parent-1');
+    if (scheduleFilter === 'kids') {
+      return tasks.filter((t) => t.assignedTo !== 'adult-1');
     }
     return tasks;
-  }, [tasks, currentRole, parentFilter]);
+  }, [tasks, currentRole, scheduleFilter]);
 
   // Daily mode shows only tasks for the tapped day pill; Weekly mode shows all tasks across the 7-day strip
   const visibleTasks = useMemo(() => {
@@ -165,7 +164,7 @@ export default function CalendarTaskMainScreen() {
           </View>
         </View>
 
-        {/* Day badge (in Weekly view), timing feel badge, effort score, and Parent Review tag */}
+        {/* Day badge (in Weekly view), timing feel badge, effort score, and Adult Review tag */}
         <View style={styles.metaRow}>
           {calendarMode === 'weekly' && weekDayMap[task.targetDate] ? (
             <View style={styles.dayTag}>
@@ -186,11 +185,11 @@ export default function CalendarTaskMainScreen() {
           </Text>
 
           {task.requiresReview && !isCompleted ? (
-            <Text style={styles.reviewTag}>Parent Review</Text>
+            <Text style={styles.reviewTag}>Adult Review</Text>
           ) : null}
         </View>
 
-        {/* Role-based completion or parent approval button */}
+        {/* Role-based completion or adult approval button */}
         <View style={styles.actionRow}>
           {isCompleted ? (
             <>
@@ -205,7 +204,7 @@ export default function CalendarTaskMainScreen() {
                 </Pressable>
               </>
           ) : isPending ? (
-            currentRole === 'parent' ? (
+            currentRole === 'adult' ? (
               <Pressable
                 style={styles.approveBtn}
                 onPress={() => approveTask(task.id)}
@@ -215,7 +214,7 @@ export default function CalendarTaskMainScreen() {
             ) : (
               <>
                   <View style={styles.pendingBadge}>
-                    <Text style={styles.pendingBadgeText}>Waiting on Parent Review</Text>
+                    <Text style={styles.pendingBadgeText}>Waiting on Adult Review</Text>
                   </View>
                   <Pressable
                     style={styles.breakDownBtn}
@@ -270,49 +269,15 @@ export default function CalendarTaskMainScreen() {
     <LinearGradient colors={MOODI_THEME.colors.bgGradient} style={styles.screen}>
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Top App Header + Child/Parent Role Switcher */}
+          {/* Top App Header */}
           <View style={styles.headerRow}>
             <View>
               <Text style={styles.appTitle}>Moodi</Text>
               <Text style={styles.subtitle}>
-                {currentRole === 'child' ? 'Explorer Mission Board' : 'Parent Planner & Review'}
+                {currentRole === 'child' ? 'Explorer Mission Board' : 'Adult Planner & Review'}
               </Text>
             </View>
 
-            <View style={styles.roleSwitch}>
-              <Pressable
-                onPress={() => setCurrentRole('child')}
-                style={[
-                  styles.roleBtn,
-                  currentRole === 'child' && styles.roleBtnActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.roleBtnText,
-                    currentRole === 'child' && styles.roleBtnTextActive,
-                  ]}
-                >
-                  Child
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setCurrentRole('parent')}
-                style={[
-                  styles.roleBtn,
-                  currentRole === 'parent' && styles.roleBtnActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.roleBtnText,
-                    currentRole === 'parent' && styles.roleBtnTextActive,
-                  ]}
-                >
-                  Parent
-                </Text>
-              </Pressable>
-            </View>
           </View>
 
           {/* Mochi Pet Status Card & Quick Treat Feeding Action */}
@@ -343,8 +308,8 @@ export default function CalendarTaskMainScreen() {
               <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
             </Pressable>
           </MoodiCard>
-          {/* Parent Notification: Child Progress Photo Review */}
-          {currentRole === 'parent' && photoReview && photoReview.status === 'pending' ? (
+          {/* Adult Notification: Child Progress Photo Review */}
+          {currentRole === 'adult' && photoReview && photoReview.status === 'pending' ? (
             <MoodiCard variant="hero" style={styles.reviewAlertCard}>
               <View style={styles.reviewAlertHeader}>
                 <View style={styles.taskTitleWrap}>
@@ -419,7 +384,7 @@ export default function CalendarTaskMainScreen() {
                   Sent Back: {photoReview.taskTitle}
                 </Text>
                 <Text style={styles.deniedAlertSub}>
-                  Parent asked you to keep working on this (-1 treat). Retake your photo when ready!
+                  Adult asked you to keep working on this (-1 treat). Retake your photo when ready!
                 </Text>
               </View>
               <Pressable
@@ -500,24 +465,24 @@ export default function CalendarTaskMainScreen() {
               );
             })}
           </MoodiCard>
-          {/* Parent Calendar Filter: My Adult Schedule vs Kids Missions vs All */}
-          {currentRole === 'parent' ? (
+          {/* Adult Calendar Filter: My Adult Schedule vs Kids Missions vs All */}
+          {currentRole === 'adult' ? (
             <View style={styles.modeToggle}>
               <Pressable
                 onPress={() => setParentFilter('adult')}
-                style={[styles.modeBtn, parentFilter === 'adult' && styles.modeBtnActive]}
+                style={[styles.modeBtn, scheduleFilter === 'adult' && styles.modeBtnActive]}
               >
                 <Text style={styles.modeBtnText}>My Schedule</Text>
               </Pressable>
               <Pressable
                 onPress={() => setParentFilter('kids')}
-                style={[styles.modeBtn, parentFilter === 'kids' && styles.modeBtnActive]}
+                style={[styles.modeBtn, scheduleFilter === 'kids' && styles.modeBtnActive]}
               >
                 <Text style={styles.modeBtnText}>Kids Missions</Text>
               </Pressable>
               <Pressable
                 onPress={() => setParentFilter('all')}
-                style={[styles.modeBtn, parentFilter === 'all' && styles.modeBtnActive]}
+                style={[styles.modeBtn, scheduleFilter === 'all' && styles.modeBtnActive]}
               >
                 <Text style={styles.modeBtnText}>All</Text>
               </Pressable>
@@ -530,10 +495,10 @@ export default function CalendarTaskMainScreen() {
               {calendarMode === 'daily'
                 ? currentRole === 'child'
                   ? `Today's Missions (${visibleTasks.length})`
-                  : parentFilter === 'adult' ? `My Tasks (${visibleTasks.length})` : parentFilter === 'kids' ? `Kids Tasks (${visibleTasks.length})` : `Family Tasks (${visibleTasks.length})`
+                  : scheduleFilter === 'adult' ? `My Tasks (${visibleTasks.length})` : scheduleFilter === 'kids' ? `Kids Tasks (${visibleTasks.length})` : `Family Tasks (${visibleTasks.length})`
                 : currentRole === 'child'
                 ? `This Week's Missions (${visibleTasks.length})`
-                : parentFilter === 'adult' ? `My Week (${visibleTasks.length})` : parentFilter === 'kids' ? `Kids Week (${visibleTasks.length})` : `Family Week (${visibleTasks.length})`}
+                : scheduleFilter === 'adult' ? `My Week (${visibleTasks.length})` : scheduleFilter === 'kids' ? `Kids Week (${visibleTasks.length})` : `Family Week (${visibleTasks.length})`}
             </Text>
 
             <Pressable
