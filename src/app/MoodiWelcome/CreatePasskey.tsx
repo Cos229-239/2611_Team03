@@ -14,7 +14,7 @@ export default function CreatePasskey() {
   const handleAuthentication = async (method: 'Face ID' | 'Fingerprint') => {
     try {
       if(Platform.OS === 'web') {
-        router.replace('/onboarding');
+        router.replace('/Moodi_focus_front_end');
         return;
       }
 
@@ -24,7 +24,7 @@ export default function CreatePasskey() {
       if (!hasHardware || !isEnrolled) {
         Alert.alert(
           'Error', 'This device does not support biometric authentication.',
-          [{text: 'continue', onPress: () => router.replace('/onboarding')}]
+          [{text: 'continue', onPress: () => router.replace('/Moodi_focus_front_end')}]
         );
         return;
       }
@@ -77,7 +77,7 @@ export default function CreatePasskey() {
         <View style={styles.topBar}>
           <Pressable
             style={styles.skipButton}
-            onPress={() => router.replace('/onboarding')}
+            onPress={() => router.replace('/Moodi_focus_front_end')}
           >
             <Text style={styles.skipButtonText}>Skip</Text>
           </Pressable>
