@@ -123,7 +123,6 @@ export default function CreatePasskey() {
           <ImageViewer imgSource={PlaceholderImage} />
         </View>
       </ScrollView>
-      <BottomNav />
     </SafeAreaView>
   );
 }

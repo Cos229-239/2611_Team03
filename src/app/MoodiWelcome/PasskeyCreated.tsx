@@ -32,11 +32,10 @@ export default function Index() {
           <Button
             theme="primary"
             label="Continue"
-            onPress={() => router.push('/onboarding')} 
+            onPress={() => router.push('/Moodi_focus_front_end')} 
           />
         </View>
       </ScrollView>
-      <BottomNav />
     </SafeAreaView>
   );
 }
