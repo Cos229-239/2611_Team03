@@ -1,19 +1,19 @@
-﻿import { supabase } from '../lib/supabase';
+﻿import { supabase } from '@/lib/supabase';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   FamilyRole,
+  PetRewardSync,
+  Task,
   TaskEffort,
   TimingFeel,
   calculateTimingFeel,
-  Task,
-  PetRewardSync,
 } from '../dataPoints/moodiData';
 import {
-  PetStats,
   PetEvent,
+  PetStats,
   STARTING_STATS,
   applyEvent,
 } from './stats';

@@ -41,10 +41,8 @@ export default function Index() {
           variant="primary"
           style={styles.button}
           onPress={() => {
-            // hey, I just jumped in and changed this real quick so I can get the supabase backend up and running. hope you don't mind. Just erase this comment and you're all set. -Antjuan
-            // setCurrentRole('parent');
             setCurrentRole('adult');
-            router.replace('/MoodiWelcome/AccountCreation');
+            router.replace('/onboarding');
           }}
         />
 
@@ -54,7 +52,7 @@ export default function Index() {
           style={styles.button}
           onPress={() => {
             setCurrentRole('child');
-            router.replace('/MoodiWelcome/AccountCreation');
+            router.replace('/onboarding');
           }}
         />
       </ScrollView>
