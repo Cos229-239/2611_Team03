@@ -1,18 +1,19 @@
+﻿import { supabase } from '@/lib/supabase';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   FamilyRole,
+  PetRewardSync,
+  Task,
   TaskEffort,
   TimingFeel,
   calculateTimingFeel,
-  Task,
-  PetRewardSync,
 } from '../dataPoints/moodiData';
 import {
-  PetStats,
   PetEvent,
+  PetStats,
   STARTING_STATS,
   applyEvent,
 } from './stats';
@@ -101,7 +102,7 @@ const INITIAL_TASKS: Task[] = [
     title: 'Brush teeth & wash face',
     description: 'Morning routine before school or screen time',
     assignedTo: 'kid-1',
-    createdBy: 'parent',
+    createdBy: 'adult',
     targetDate: '2026-12-06',
     targetTime: '8:30 AM',
     timingFeel: 'on-time',
@@ -115,7 +116,7 @@ const INITIAL_TASKS: Task[] = [
     title: 'Finish 20 mins of reading',
     description: 'Read one chapter and tell Mom or Dad what happened',
     assignedTo: 'kid-1',
-    createdBy: 'parent',
+    createdBy: 'adult',
     targetDate: '2026-12-07',
     targetTime: '4:00 PM',
     timingFeel: 'flexible',
@@ -159,8 +160,15 @@ export interface PhotoReviewItem {
 }
 
 // Blueprint defining all state values and actions available to every screen
+export interface ConnectedChild {
+  id: string;
+  displayName: string;
+}
+
 interface AppState {
-  currentRole: FamilyRole;      // Active view mode ('child' or 'parent')
+  accountRole: FamilyRole;      // Original account role chosen at startup
+  currentRole: FamilyRole;      // Active view mode ('child' or 'adult')
+  connectedChildren: ConnectedChild[]; // Child accounts linked to this adult account
   tasks: Task[];                // Full list of family tasks across all dates
   selectedDate: string;
   userProfile: { displayName: string; userEmail: string };
@@ -175,7 +183,10 @@ interface AppState {
   activeBreakdownSessionId: string | null;
 
   // Actions that UI screens can trigger
+  setAccountRole: (role: FamilyRole) => void;
   setCurrentRole: (role: FamilyRole) => void;
+  addConnectedChild: (child: ConnectedChild) => void;
+  fetchConnectedChildren: () => Promise<void>;
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
@@ -247,7 +258,7 @@ function getTaskCompletionUpdate(
     return null;
   }
 
-  if (target.requiresReview && target.assignedTo !== 'parent-1' && state.currentRole !== 'parent') {
+  if (target.requiresReview && target.assignedTo !== 'adult-1' && state.currentRole !== 'adult') {
     return {
       tasks: state.tasks.map((task) =>
         task.id === taskId
@@ -279,7 +290,9 @@ export const useAppState = create<AppState>()(
   persist(
     (set) => ({
   // Default initial state when the app opens
+  accountRole: 'child',
   currentRole: 'child',
+  connectedChildren: [],
   tasks: INITIAL_TASKS,
   selectedDate: getTodayISO(),
   userProfile: { displayName: 'Mochi Explorer', userEmail: 'family@moodi.app' },
@@ -320,8 +333,41 @@ export const useAppState = create<AppState>()(
   breakdownProgress: {},
   activeBreakdownSessionId: null,
 
-  // Switches between Child Mission Board and Parent Planner/Review mode
+  // Switches between Child Mission Board and Adult Planner/Review mode
+  setAccountRole: (role) => set({ accountRole: role, currentRole: role }),
   setCurrentRole: (role) => set({ currentRole: role }),
+  addConnectedChild: (child) => {
+    set((state) => ({
+      connectedChildren: state.connectedChildren.some((c) => c.id === child.id)
+        ? state.connectedChildren
+        : [...state.connectedChildren, child],
+    }));
+    void supabase
+      .from('connected_children')
+      .upsert({ id: child.id, adult_id: 'adult-1', display_name: child.displayName })
+      .then(({ error }) => {
+        if (error) console.warn('Supabase addConnectedChild error:', error.message);
+      });
+  },
+  fetchConnectedChildren: async () => {
+    const { data, error } = await supabase
+      .from('connected_children')
+      .select('id, display_name')
+      .eq('adult_id', 'adult-1')
+      .order('created_at', { ascending: true });
+    if (error) {
+      console.warn('Supabase fetchConnectedChildren error:', error.message);
+      return;
+    }
+    if (data && data.length > 0) {
+      set({
+        connectedChildren: data.map((row) => ({
+          id: row.id,
+          displayName: row.display_name,
+        })),
+      });
+    }
+  },
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
@@ -402,7 +448,7 @@ export const useAppState = create<AppState>()(
         timingFeel: newTask.timingFeel ?? calculateTimingFeel(newTask.targetDate, newTask.targetTime, newTask.effort),
         effort: newTask.effort,
         treatReward: EFFORT_TO_TREATS[newTask.effort],
-        requiresReview: newTask.assignedTo === 'parent-1' ? false : Boolean(newTask.requiresReview) || newTask.effort >= 3,
+        requiresReview: newTask.assignedTo === 'adult-1' ? false : Boolean(newTask.requiresReview) || newTask.effort >= 3,
         progress: 'planned',
       };
       return { tasks: [created, ...state.tasks] };
@@ -428,11 +474,11 @@ export const useAppState = create<AppState>()(
       }),
     })),
 
-  // Marks a task complete (or holds it in 'pending-review' if a parent needs to check it first)
+  // Marks a task complete (or holds it in 'pending-review' if an adult needs to check it first)
   completeTask: (taskId) =>
     set((state) => getTaskCompletionUpdate(state, taskId) ?? state),
 
-  // Parent action that approves a 'pending-review' task and releases the earned treats
+  // Adult action that approves a 'pending-review' task and releases the earned treats
   approveTask: (taskId) =>
     set((state) => {
       const target = state.tasks.find((t) => t.id === taskId);
@@ -589,7 +635,7 @@ export const useAppState = create<AppState>()(
       const nextPhotos = { ...state.progressPhotos, [slot]: uri };
       const titleMatch = state.activeBreakDownTask.trim().toLowerCase();
       const updatedTasks = state.tasks.map((t) =>
-        t.assignedTo !== 'parent-1' &&
+        t.assignedTo !== 'adult-1' &&
         t.progress !== 'completed' &&
         t.title.trim().toLowerCase() === titleMatch
           ? { ...t, progress: 'pending-review' as const }
@@ -615,7 +661,7 @@ export const useAppState = create<AppState>()(
       const titleMatch = state.photoReview.taskTitle.trim().toLowerCase();
       const matchedTask = state.tasks.find(
         (t) =>
-          t.assignedTo !== 'parent-1' &&
+          t.assignedTo !== 'adult-1' &&
           t.progress !== 'completed' &&
           t.title.trim().toLowerCase() === titleMatch
       );
@@ -642,7 +688,7 @@ export const useAppState = create<AppState>()(
       if (!state.photoReview || state.photoReview.status !== 'pending') return state;
       const titleMatch = state.photoReview.taskTitle.trim().toLowerCase();
       const updatedTasks = state.tasks.map((t) =>
-        t.assignedTo !== 'parent-1' &&
+        t.assignedTo !== 'adult-1' &&
         t.progress !== 'completed' &&
         t.title.trim().toLowerCase() === titleMatch
           ? { ...t, progress: 'planned' as const }
@@ -675,7 +721,9 @@ export const useAppState = create<AppState>()(
       name: 'moodi-app-state',
       storage: createJSONStorage(() => AsyncStorage),
             partialize: (state) => ({
+        accountRole: state.accountRole,
         currentRole: state.currentRole,
+        connectedChildren: state.connectedChildren,
         tasks: state.tasks,
         userProfile: state.userProfile,
         progressPhotos: state.progressPhotos,

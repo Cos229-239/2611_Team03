@@ -42,7 +42,8 @@ export default function AddTaskScreen() {
   const existingTask = editingId ? tasks.find((t) => t.id === editingId) : undefined;
   const isEditing = Boolean(existingTask);
   //pull active user role, date that user selected, and save function from zustand store
-  const { currentRole, selectedDate, addTask } = useAppState();
+  const { currentRole, selectedDate, addTask, connectedChildren } = useAppState();
+  const defaultChildId = connectedChildren[0]?.id ?? 'kid-1';
 
   //Track the form inputs as user tpyues or taps options
   const [title, setTitle] = useState('');
@@ -54,7 +55,7 @@ export default function AddTaskScreen() {
   const targetTime = hasTargetTime ? `${selectedHour}:${selectedMinute} ${selectedPeriod}` : '';
   const [effort, setEffort] = useState<TaskEffort>(1);
   const [requiresReview, setRequiresReview] = useState(false);
-  const [assignedTo, setAssignedTo] = useState<'kid-1' | 'parent-1'>(currentRole === 'parent' ? 'parent-1' : 'kid-1');
+  const [assignedTo, setAssignedTo] = useState<string>(currentRole === 'adult' ? 'adult-1' : defaultChildId);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Pre-fill form fields once when opening an existing task for editing
@@ -65,7 +66,7 @@ export default function AddTaskScreen() {
     setDescription(existingTask.description ?? '');
     setEffort(existingTask.effort);
     setRequiresReview(existingTask.requiresReview);
-    if (existingTask.assignedTo === 'kid-1' || existingTask.assignedTo === 'parent-1') {
+    if (existingTask.assignedTo) {
       setAssignedTo(existingTask.assignedTo);
     }
     if (existingTask.targetTime) {
@@ -92,13 +93,13 @@ const handleSaveTask = () => {
   addTask({
     title,
     description,
-    assignedTo: currentRole === 'parent' ? assignedTo : 'kid-1',
+    assignedTo: currentRole === 'adult' ? assignedTo : defaultChildId,
     createdBy: currentRole,
     targetDate: selectedDate,
     targetTime,
     timingFeel: calculateTimingFeel(selectedDate, targetTime, effort),
     effort,
-    requiresReview: assignedTo === 'parent-1' ? false : requiresReview,
+    requiresReview: assignedTo === 'adult-1' ? false : requiresReview,
   });
 if (router.canGoBack()) { router.back(); } else { router.replace('/tasks/calendar-view'); }
 };
@@ -117,7 +118,7 @@ return (
             <Text style={styles.headerTitle}>
               {isEditing
                 ? 'Edit Task'
-                : currentRole === 'parent'
+                : currentRole === 'adult'
                   ? 'Assign Family Task'
                   : 'New Mochi Mission'}
             </Text>
@@ -130,64 +131,67 @@ return (
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Parent assignee picker: assign to Myself (Adult) or Child */}
-            {currentRole === 'parent' ? (
+            {/* Adult assignee picker: assign to Myself (Adult) or Child */}
+            {currentRole === 'adult' ? (
               <>
                 <Text style={styles.label}>Assign To</Text>
                 <View style={styles.optionGrid}>
                   <Pressable
                     onPress={() => {
-                      setAssignedTo('parent-1');
+                      setAssignedTo('adult-1');
                       setRequiresReview(false);
                     }}
                     style={[
                       styles.optionCard,
-                      assignedTo === 'parent-1' && styles.optionCardSelected,
+                      assignedTo === 'adult-1' && styles.optionCardSelected,
                     ]}
                   >
                     <Text
                       style={[
                         styles.optionTitle,
-                        assignedTo === 'parent-1' && styles.optionTitleSelected,
+                        assignedTo === 'adult-1' && styles.optionTitleSelected,
                       ]}
                     >
-                      Myself (Parent)
+                      Myself (Adult)
                     </Text>
                     <Text style={styles.optionSub}>Adult schedule task</Text>
                   </Pressable>
 
-                  <Pressable
-                    onPress={() => {
-                      setAssignedTo('kid-1');
-                      setRequiresReview(true);
-                    }}
-                    style={[
-                      styles.optionCard,
-                      assignedTo === 'kid-1' && styles.optionCardSelected,
-                    ]}
-                  >
-                    <Text
+                  {connectedChildren.map((child) => (
+                    <Pressable
+                      key={child.id}
+                      onPress={() => {
+                        setAssignedTo(child.id);
+                        setRequiresReview(true);
+                      }}
                       style={[
-                        styles.optionTitle,
-                        assignedTo === 'kid-1' && styles.optionTitleSelected,
+                        styles.optionCard,
+                        assignedTo === child.id && styles.optionCardSelected,
                       ]}
                     >
-                      Child (Explorer)
-                    </Text>
-                    <Text style={styles.optionSub}>Kids mission board</Text>
-                  </Pressable>
+                      <Text
+                        style={[
+                          styles.optionTitle,
+                          assignedTo === child.id && styles.optionTitleSelected,
+                        ]}
+                      >
+                        {child.displayName}
+                      </Text>
+                      <Text style={styles.optionSub}>Kids mission board</Text>
+                    </Pressable>
+                  ))}
                 </View>
               </>
             ) : null}
 
             {/* Task title input and validation warning */}
             <Text style={styles.label}>
-              {currentRole === 'parent' ? 'Task Title' : 'Mission Name'}
+              {currentRole === 'adult' ? 'Task Title' : 'Mission Name'}
             </Text>
             <TextInput
               style={styles.input}
               placeholder={
-                currentRole === 'parent'
+                currentRole === 'adult'
                   ? 'e.g., Clean bedroom'
                   : 'e.g., Defeat the laundry monster'
               }
@@ -297,11 +301,11 @@ return (
               })}
             </View>
 
-            {/* Parent approval toggle when assigning or reviewing tasks */}
-            {currentRole === 'parent' && assignedTo === 'kid-1' ? (
+            {/* Adult approval toggle when assigning or reviewing tasks */}
+            {currentRole === 'adult' && assignedTo !== 'adult-1' ? (
               <View style={styles.switchRow}>
                 <View style={styles.switchTextWrap}>
-                  <Text style={styles.switchTitle}>Require Parent Approval</Text>
+                  <Text style={styles.switchTitle}>Require Adult Approval</Text>
                   <Text style={styles.switchSub}>
                     Review before Mochi treats are awarded
                   </Text>
@@ -316,7 +320,7 @@ return (
             ) : null}
 
             {/* Save task button */}
-            <MoodiButton label={currentRole === "parent" ? "Assign Task" : "Launch Mission"} variant="gold" onPress={handleSaveTask} style={styles.saveBtn} />
+            <MoodiButton label={currentRole === "adult" ? "Assign Task" : "Launch Mission"} variant="gold" onPress={handleSaveTask} style={styles.saveBtn} />
           </ScrollView>
           </KeyboardAvoidingView>
 

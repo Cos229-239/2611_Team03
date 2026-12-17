@@ -468,7 +468,7 @@ function BreakdownContent({
     };
     saveBreakdownProgress(sessionId, currentProgress);
 
-    if (linkedTask.requiresReview && linkedTask.assignedTo !== 'parent-1') {
+    if (linkedTask.requiresReview && linkedTask.assignedTo !== 'adult-1') {
       saveProgressPhoto('after', afterPhotoUri);
       setTaskPendingReview(true);
       return;
@@ -1037,7 +1037,7 @@ function BreakdownContent({
               {taskCompleted
                 ? 'Task Complete'
                 : taskPendingReview
-                  ? 'Awaiting Parent Review'
+                  ? 'Awaiting Adult Review'
                   : 'Complete Task'}
             </Text>
           </Pressable>

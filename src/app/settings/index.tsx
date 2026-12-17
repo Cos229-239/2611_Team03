@@ -22,7 +22,17 @@ import MoodiHeader from '../../components/ui/MoodiHeader';
 import BottomNav from '../../components/BottomNav';
 
 export default function SettingsScreen() {
-  const { currentRole, setCurrentRole, petSync, userProfile, updateUserProfile } = useAppState();
+  const {
+    accountRole,
+    currentRole,
+    setCurrentRole,
+    connectedChildren,
+    addConnectedChild,
+    fetchConnectedChildren,
+    petSync,
+    userProfile,
+    updateUserProfile,
+  } = useAppState();
 
   const [displayName, setDisplayName] = useState(userProfile.displayName);
   const [email, setEmail] = useState(userProfile.userEmail);
@@ -33,6 +43,19 @@ export default function SettingsScreen() {
   }, [userProfile.displayName, userProfile.userEmail]);
   const [gentleReminders, setGentleReminders] = useState(true);
   const [savedNotice, setSavedNotice] = useState('');
+  const [newChildName, setNewChildName] = useState('');
+
+  useEffect(() => {
+    void fetchConnectedChildren();
+  }, [fetchConnectedChildren]);
+
+  const handleAddChild = () => {
+    const trimmed = newChildName.trim();
+    if (!trimmed) return;
+    const id = 'kid-' + Date.now();
+    addConnectedChild({ id, displayName: trimmed });
+    setNewChildName('');
+  };
 
   const handleSaveProfile = () => {
     updateUserProfile({ displayName, userEmail: email });
@@ -92,11 +115,12 @@ export default function SettingsScreen() {
             />
           </MoodiCard>
 
-          {/* Active Family Role Switcher */}
+          {/* Mode switcher: only available if original account is an adult account */}
+          {accountRole === 'adult' ? (
           <MoodiCard style={styles.card}>
             <Text style={styles.sectionTitle}>Active View Mode</Text>
             <Text style={styles.helperText}>
-              Switch between Kid View and Parent View across your calendar and tasks.
+              Switch between Adult Mode and Child Mode across your calendar, tasks, and pet oasis (including helping care for the child's pet when needed).
             </Text>
 
             <View style={styles.roleRow}>
@@ -104,17 +128,18 @@ export default function SettingsScreen() {
                 onPress={() => setCurrentRole('child')}
                 style={[styles.rolePill, currentRole === 'child' && styles.rolePillActive]}
               >
-                <Text style={styles.rolePillText}>Kid View</Text>
+                <Text style={styles.rolePillText}>Child View</Text>
               </Pressable>
 
               <Pressable
-                onPress={() => setCurrentRole('parent')}
-                style={[styles.rolePill, currentRole === 'parent' && styles.rolePillActive]}
+                onPress={() => setCurrentRole('adult')}
+                style={[styles.rolePill, currentRole === 'adult' && styles.rolePillActive]}
               >
-                <Text style={styles.rolePillText}>Parent View</Text>
+                <Text style={styles.rolePillText}>Adult View</Text>
               </Pressable>
             </View>
           </MoodiCard>
+          ) : null}
 
           {/* Preferences & Security Links */}
           <MoodiCard variant="soft" style={styles.card}>
@@ -154,6 +179,31 @@ export default function SettingsScreen() {
                 style={styles.halfBtn}
               />
             </View>
+          </MoodiCard>
+          <MoodiCard style={styles.card}>
+            <Text style={styles.switchTitle}>Connected Children</Text>
+            {connectedChildren.map((child) => (
+              <Text key={child.id} style={styles.statsLine}>
+                • {child.displayName} ({child.id})
+              </Text>
+            ))}
+            <TextInput
+              value={newChildName}
+              onChangeText={setNewChildName}
+              placeholder="Child display name"
+              placeholderTextColor={MOODI_THEME.colors.textSecondary}
+              style={{
+                borderWidth: 1,
+                borderColor: MOODI_THEME.colors.cardBorderHighlight,
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                color: MOODI_THEME.colors.textPrimary,
+                marginTop: 10,
+                marginBottom: 10,
+              }}
+            />
+            <MoodiButton label="Add Child" onPress={handleAddChild} />
           </MoodiCard>
         </ScrollView>
 

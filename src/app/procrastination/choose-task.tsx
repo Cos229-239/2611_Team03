@@ -382,7 +382,7 @@ export default function ChooseTaskScreen() {
       addTask({
         title: normalizedTitle,
         description: `Breakdown: ${category}`,
-        assignedTo: 'kid-1',
+        assignedTo: useAppState.getState().connectedChildren[0]?.id ?? 'kid-1',
         createdBy: currentRole,
         targetDate: selectedDate,
         timingFeel: 'flexible',

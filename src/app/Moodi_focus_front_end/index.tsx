@@ -1,4 +1,4 @@
-
+﻿
 import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
 import MoodiHeader from '@/components/ui/MoodiHeader';
@@ -41,8 +41,8 @@ export default function Index() {
           variant="primary"
           style={styles.button}
           onPress={() => {
-            setCurrentRole('parent');
-            router.navigate('/PetOasis');
+            setCurrentRole('adult');
+            router.replace('/onboarding');
           }}
         />
 
@@ -52,7 +52,7 @@ export default function Index() {
           style={styles.button}
           onPress={() => {
             setCurrentRole('child');
-            router.navigate('/PetOasis');
+            router.replace('/onboarding');
           }}
         />
       </ScrollView>
