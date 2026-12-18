@@ -1,4 +1,4 @@
-// React Native Imports and color, navigation, and shared app state
+﻿// React Native Imports and color, navigation, and shared app state
 import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -90,18 +90,30 @@ const handleSaveTask = () => {
     setErrorMsg('Please enter a title for your task.');
     return;
   }
-  addTask({
-    title,
-    description,
+  const payload = {
+    title: title.trim(),
+    description: description.trim(),
     assignedTo: currentRole === 'adult' ? assignedTo : defaultChildId,
     createdBy: currentRole,
     targetDate: selectedDate,
     targetTime,
     timingFeel: calculateTimingFeel(selectedDate, targetTime, effort),
+  };
+
+  if (isEditing && existingTask) {
+    updateTask(existingTask.id, {
+      ...payload,
+      effort,
+      requiresReview,
+    });
+  } else {
+    addTask({
+      ...payload,
     effort,
-    requiresReview: assignedTo === 'adult-1' ? false : requiresReview,
-  });
-if (router.canGoBack()) { router.back(); } else { router.replace('/tasks/calendar-view'); }
+      requiresReview: assignedTo === 'adult-1' ? false : requiresReview,
+    });
+  }
+  if (router.canGoBack()) { router.back(); } else { router.replace('/tasks/calendar-view'); }
 };
 
 // Dark purple screen, top header, and task ttile box styling
@@ -131,55 +143,68 @@ return (
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Adult assignee picker: assign to Myself (Adult) or Child */}
+            {/* Adult assignee picker: compact Adults vs Kids split */}
             {currentRole === 'adult' ? (
               <>
                 <Text style={styles.label}>Assign To</Text>
-                <View style={styles.optionGrid}>
-                  <Pressable
-                    onPress={() => {
-                      setAssignedTo('adult-1');
-                      setRequiresReview(false);
-                    }}
-                    style={[
-                      styles.optionCard,
-                      assignedTo === 'adult-1' && styles.optionCardSelected,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.optionTitle,
-                        assignedTo === 'adult-1' && styles.optionTitleSelected,
-                      ]}
-                    >
-                      Myself (Adult)
-                    </Text>
-                    <Text style={styles.optionSub}>Adult schedule task</Text>
-                  </Pressable>
-
-                  {connectedChildren.map((child) => (
-                    <Pressable
-                      key={child.id}
-                      onPress={() => {
-                        setAssignedTo(child.id);
-                        setRequiresReview(true);
-                      }}
-                      style={[
-                        styles.optionCard,
-                        assignedTo === child.id && styles.optionCardSelected,
-                      ]}
-                    >
-                      <Text
+                <View style={styles.assignGroupCard}>
+                  <View style={styles.assignRow}>
+                    <Text style={styles.assignGroupLabel}>Adults</Text>
+                    <View style={styles.assignChipRow}>
+                      <Pressable
+                        onPress={() => {
+                          setAssignedTo('adult-1');
+                          setRequiresReview(false);
+                        }}
                         style={[
-                          styles.optionTitle,
-                          assignedTo === child.id && styles.optionTitleSelected,
+                          styles.assignChip,
+                          assignedTo === 'adult-1' && styles.assignChipSelected,
                         ]}
                       >
-                        {child.displayName}
-                      </Text>
-                      <Text style={styles.optionSub}>Kids mission board</Text>
-                    </Pressable>
-                  ))}
+                        <Text
+                          style={[
+                            styles.assignChipText,
+                            assignedTo === 'adult-1' && styles.assignChipTextSelected,
+                          ]}
+                        >
+                          Myself
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  {connectedChildren.length > 0 ? (
+                    <>
+                      <View style={styles.assignDivider} />
+                      <View style={styles.assignRow}>
+                        <Text style={styles.assignGroupLabel}>Kids</Text>
+                        <View style={styles.assignChipRow}>
+                          {connectedChildren.map((child) => (
+                            <Pressable
+                              key={child.id}
+                              onPress={() => {
+                                setAssignedTo(child.id);
+                                setRequiresReview(true);
+                              }}
+                              style={[
+                                styles.assignChip,
+                                assignedTo === child.id && styles.assignChipSelected,
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.assignChipText,
+                                  assignedTo === child.id && styles.assignChipTextSelected,
+                                ]}
+                              >
+                                {child.displayName}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
+                    </>
+                  ) : null}
                 </View>
               </>
             ) : null}
@@ -528,7 +553,62 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
+  assignGroupCard: {
+    backgroundColor: 'rgba(42, 17, 66, 0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(216, 180, 254, 0.2)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
+  },
+  assignRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  assignGroupLabel: {
+    width: 52,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: 'rgba(216, 180, 254, 0.72)',
+  },
+  assignDivider: {
+    height: 1,
+    backgroundColor: 'rgba(216, 180, 254, 0.14)',
+  },
+  assignChipRow: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  assignChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(216, 180, 254, 0.25)',
+    backgroundColor: 'rgba(24, 9, 41, 0.6)',
+  },
+  assignChipSelected: {
+    backgroundColor: '#7C3AED',
+    borderColor: '#C4B5FD',
+  },
+  assignChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: 'rgba(243, 232, 255, 0.82)',
+  },
+  assignChipTextSelected: {
+    color: '#FFFFFF',
+  },
 });
+
+
+
 
 
 

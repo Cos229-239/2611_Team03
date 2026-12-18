@@ -188,6 +188,8 @@ interface AppState {
   setCurrentRole: (role: FamilyRole) => void;
   addConnectedChild: (child: ConnectedChild) => void;
   fetchConnectedChildren: () => Promise<void>;
+  clearConnectedChildren: () => void;
+  clearTasks: () => void;
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
@@ -369,15 +371,15 @@ export const useAppState = create<AppState>()(
       console.warn('Supabase fetchConnectedChildren error:', error.message);
       return;
     }
-    if (data && data.length > 0) {
-      set({
-        connectedChildren: data.map((row) => ({
-          id: row.id,
-          displayName: row.display_name,
-        })),
-      });
-    }
+    set({
+      connectedChildren: (data ?? []).map((row) => ({
+        id: row.id,
+        displayName: row.display_name,
+      })),
+    });
   },
+  clearConnectedChildren: () => set({ connectedChildren: [] }),
+  clearTasks: () => set({ tasks: [] }),
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
@@ -760,22 +762,19 @@ export const useAppState = create<AppState>()(
         };
       }
 
-      if (remoteTasks.length > 0) {
-        const mappedTasks: Task[] = remoteTasks.map((t) => ({
-          id: t.id,
-          title: t.title,
-          description: t.description ?? undefined,
-          assignedTo: t.assigned_to_child_id ?? 'adult-1',
-          createdBy: 'adult',
-          targetDate: t.due_date ?? new Date().toISOString().split('T')[0],
-          timingFeel: calculateTimingFeel(t.due_date ?? new Date().toISOString().split('T')[0], undefined, t.effort as TaskEffort),
-          effort: t.effort as TaskEffort,
-          treatReward: t.treat_reward,
-          requiresReview: Boolean(t.requires_photo_review),
-          progress: t.progress === 'not_started' ? 'planned' : t.progress,
-        }));
-        next.tasks = mappedTasks;
-      }
+      next.tasks = remoteTasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        description: t.description ?? undefined,
+        assignedTo: t.assigned_to_child_id ?? 'adult-1',
+        createdBy: 'adult',
+        targetDate: t.due_date ?? new Date().toISOString().split('T')[0],
+        timingFeel: calculateTimingFeel(t.due_date ?? new Date().toISOString().split('T')[0], undefined, t.effort as TaskEffort),
+        effort: t.effort as TaskEffort,
+        treatReward: t.treat_reward,
+        requiresReview: Boolean(t.requires_photo_review),
+        progress: t.progress === 'not_started' ? 'planned' : t.progress,
+      }));
 
       return next;
     });
@@ -850,6 +849,10 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
+
+
 
 
 

@@ -266,6 +266,17 @@ export default function CalendarTaskMainScreen() {
 
         {/* Role-based completion or adult approval button */}
         <View style={styles.actionRow}>
+          <Pressable
+            style={styles.breakDownBtn}
+            onPress={() =>
+              router.push({
+                pathname: '/tasks/add-task',
+                params: { editTaskId: task.id },
+              })
+            }
+          >
+            <Text style={styles.breakDownBtnText}>Edit</Text>
+          </Pressable>
           {isCompleted ? (
             <>
                 <View style={styles.doneBadge}>
@@ -385,9 +396,11 @@ export default function CalendarTaskMainScreen() {
               onPress={() => feedPet(3, 'PET_FED_FOOD')}
               disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={styles.feedBtnContent}>
                 <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance})</Text>
-                <Image source={FOOD_ITEM_IMG} style={{ width: 18, height: 18 }} resizeMode="contain" />
+                <View style={styles.feedIconBadge}>
+                  <Image source={FOOD_ITEM_IMG} style={styles.feedIconImg} resizeMode="contain" />
+                </View>
               </View>
             </Pressable>
           </MoodiCard>
@@ -657,13 +670,25 @@ const styles = StyleSheet.create({
   mochiName: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   mochiStatsText: { color: '#d8b4fe', fontSize: 11, marginTop: 2 },
   feedBtn: {
-    backgroundColor: MOODI_THEME.colors.gold,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    backgroundColor: '#2A1142',
+    borderWidth: 1,
+    borderColor: 'rgba(216, 180, 254, 0.35)',
+    paddingVertical: 7,
+    paddingHorizontal: 10,
     borderRadius: 12,
   },
+  feedBtnContent: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  feedIconBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#180929',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  feedIconImg: { width: 16, height: 16 },
   feedBtnDisabled: { opacity: 0.45 },
-  feedBtnText: { color: '#ffffff', fontWeight: '700', fontSize: 12 },
+  feedBtnText: { color: '#F3E8FF', fontWeight: '700', fontSize: 12 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -798,8 +823,8 @@ const styles = StyleSheet.create({
   },
   completeBtnText: { color: '#052e16', fontWeight: '800', fontSize: 13 },
   approveBtn: {
-    backgroundColor: MOODI_THEME.colors.gold,
-    paddingVertical: 8,
+    backgroundColor: '#2A1142',
+    borderWidth: 1,
     paddingHorizontal: 14,
     borderRadius: 10,
   },
@@ -947,6 +972,10 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+
+
+
+
 
 
 
