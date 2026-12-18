@@ -67,11 +67,16 @@ export default function AccountCreation() {
       }
 
        if (data.user) {
-        const { error: profileError } = await supabase.from('profiles').insert({
-          id: data.user.id,
-          display_name: displayName.trim(),
-          role: 'adult',
-        });
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .upsert(
+            {
+            id:data.user.id,
+            display_name: displayName.trim(),
+            role: 'adult',
+            },
+            { onConflict: 'id' }
+        );
 
       if(profileError){
         showError('Profile Error', profileError.message);
