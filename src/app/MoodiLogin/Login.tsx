@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useAppState } from '@/moodiBrain/useAppState';
+import { supabase } from '@/lib/supabase';
 
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
@@ -11,13 +12,13 @@ const PlaceholderImage = require('@/assets/images/mascot-login.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function Login() {
-  const [email, setEmail] = useState('');          // This block of code creates a state variable called email and a function called setEmail to update the value of email. The initial value of email is an empty string. This allows the app to store and manage the user's email input in the account creation form.
-  const [password, setPassword] = useState('');    // This block of code creates a state variable called password and a function called setPassword to update the value of password. The initial value of password is an empty string. This allows the app to store and manage the user's password input in the account creation form.
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const updateUserProfile = useAppState((state) => state.updateUserProfile);
 
-  const handleCreateAccount = () => {
-    if (!email || !password) {
+  const handleLogin = async () => {
+    if(!email || !password){
       if(Platform.OS === 'web') {
         alert('Please fill in both email and password fields.');        //If user doesnt type both the password and email in the input fields and tries to
       }else {                                                           // create an account, it will display an alert message telling the user to fill in both fields
@@ -26,26 +27,35 @@ export default function Login() {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;  // This line of code defines a regular expression pattern to validate the email format. It checks if the email contains characters before and after the "@" symbol and has a valid domain format.
-    if (!emailRegex.test(email)) {                     // This line of code checks if the email entered by the user matches the defined email format using the test() method. If the email does not match the format, it will display an alert message indicating that the email is invalid.
-      if(Platform.OS === 'web') {
-        alert('Please enter a valid email address.');
-      } else {
-        Alert.alert('Invalid Email', 'Please enter a valid email address.');
+    const{ data, error} = await supabase.auth.signInWithPassword({ email: email, password})
+
+    if(error){
+      if (Platform.OS === 'web'){
+        alert(error.message)
+      } else{
+        Alert.alert('Login Failed', error.message)
       }
-      return;
+      return
     }
 
-    if (password.length < 9) {  // This line of code checks if the password entered by the user is less than 9 characters long. If it is, it will display an alert message indicating that the password must be at least 9 characters long.
-      if(Platform.OS === 'web') {
-        alert('Password must be at least 9 characters long.');
-      } else {
-        Alert.alert('Invalid Password', 'Password must be at least 9 characters long.');
-      }
-      return;
+    let savedDisplayName = ''
+    if(data.user){
+      const{ data: profileData } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', data.user.id)
+        .single();
+      
+        if(profileData?.display_name){
+          savedDisplayName = profileData.display_name;
+        }
     }
-    router.replace('/(tabs)/PetOasis');
+
+    updateUserProfile({ displayName: savedDisplayName || email.split('@')[0], userEmail: email})
+
+    router.replace('/(tabs)/PetOasis')
   }
+
   return (
     <SafeAreaView style={styles.container}>
       <Image
@@ -85,7 +95,7 @@ export default function Login() {
           <Button
             theme="primary"
             label="Login"
-            onPress={handleCreateAccount} 
+            onPress={handleLogin} 
           />
         </View>
       </ScrollView>
