@@ -17,6 +17,9 @@ import { useAppState } from '../../moodiBrain/useAppState';
 import { supabase } from '../../lib/supabase';
 // Resolves bucket paths into viewable URLs for cross-profile photo review
 import { getMoodiPhotoUrl } from '../../lib/storage';
+// Deijon's Pet Oasis HUD sprites for meals and snacks
+const FOOD_ITEM_IMG = require('../../../assets/images/pet-oasis/hud/food-item.png');
+const SNACK_ITEM_IMG = require('../../../assets/images/pet-oasis/hud/snack-item.png');
 // Pure mood calculator so the calendar header shows Mochi's real mood
 import { getMochiMood, type MochiMood } from '../../game/mochiBrain/mood';
 import { calculateTimingFeel, Task, TimingFeel } from '../../dataPoints/moodiData';
@@ -229,7 +232,10 @@ export default function CalendarTaskMainScreen() {
           </View>
 
           <View style={styles.rewardPill}>
-            <Text style={styles.rewardText}>+{task.treatReward} 🍪</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={styles.rewardText}>+{task.treatReward}</Text>
+              <Image source={SNACK_ITEM_IMG} style={{ width: 16, height: 16 }} resizeMode="contain" />
+            </View>
           </View>
         </View>
 
@@ -379,7 +385,10 @@ export default function CalendarTaskMainScreen() {
               onPress={() => feedPet(3, 'PET_FED_FOOD')}
               disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
             >
-              <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance} 🍪)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance})</Text>
+                <Image source={FOOD_ITEM_IMG} style={{ width: 18, height: 18 }} resizeMode="contain" />
+              </View>
             </Pressable>
           </MoodiCard>
           {/* Adult Notification: Child Progress Photo Review */}
@@ -938,6 +947,7 @@ const styles = StyleSheet.create({
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+
 
 
 
