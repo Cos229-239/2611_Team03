@@ -1,5 +1,5 @@
 ﻿import { supabase } from '@/lib/supabase';
-import { upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
+import { fetchRemotePetState, fetchRemoteTasks, upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
@@ -200,6 +200,7 @@ interface AppState {
   denyPhotoReview: () => void;
   setActiveBreakDownTask: (title: string) => void;
   awardBonusTreats: (treats: number) => void;
+  hydrateFromSupabase: (userId: string) => Promise<void>;
   saveBreakdownProgress: (
     sessionId: string,
     progress: BreakdownProgress
@@ -731,6 +732,54 @@ export const useAppState = create<AppState>()(
     }),
   setActiveBreakDownTask: (title) => set({ activeBreakDownTask: title.trim() || 'Clean My Desk' }),
   awardBonusTreats: (treats) => set((state) => { if (treats <= 0) return state; const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' }); return { petStats: nextStats, petSync: { ...state.petSync, treatsBalance: state.petSync.treatsBalance + treats, happinessLevel: nextStats.happiness, isStreakActive: true } }; }),
+
+  // Pulls latest tasks and pet_state from Supabase on login/startup
+  hydrateFromSupabase: async (userId: string) => {
+    const [{ data: remoteTasks }, { data: remotePet }] = await Promise.all([
+      fetchRemoteTasks(),
+      fetchRemotePetState(userId),
+    ]);
+
+    set((state) => {
+      const next: Partial<typeof state> = {};
+
+      if (remotePet) {
+        next.petStats = {
+          ...state.petStats,
+          health: remotePet.health,
+          happiness: remotePet.happiness,
+          energy: remotePet.energy,
+          bond: state.petStats.bond ?? STARTING_STATS.bond,
+        };
+        next.petSync = {
+          ...state.petSync,
+          treatsBalance: remotePet.treats_balance,
+          streakDays: remotePet.streak_days,
+          isStreakActive: remotePet.is_streak_active,
+          happinessLevel: remotePet.happiness,
+        };
+      }
+
+      if (remoteTasks.length > 0) {
+        const mappedTasks: Task[] = remoteTasks.map((t) => ({
+          id: t.id,
+          title: t.title,
+          description: t.description ?? undefined,
+          assignedTo: t.assigned_to_child_id ?? 'adult-1',
+          createdBy: 'adult',
+          targetDate: t.due_date ?? new Date().toISOString().split('T')[0],
+          timingFeel: calculateTimingFeel(t.due_date ?? new Date().toISOString().split('T')[0], undefined, t.effort as TaskEffort),
+          effort: t.effort as TaskEffort,
+          treatReward: t.treat_reward,
+          requiresReview: Boolean(t.requires_photo_review),
+          progress: t.progress === 'not_started' ? 'planned' : t.progress,
+        }));
+        next.tasks = mappedTasks;
+      }
+
+      return next;
+    });
+  },
   triggerPetEvent: (event) =>
     set((state) => {
       const nextStats = applyEvent(state.petStats, event);
@@ -801,6 +850,8 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
 
 
 
