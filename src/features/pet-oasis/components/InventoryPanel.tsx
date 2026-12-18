@@ -21,12 +21,14 @@ type Props = {
   onSleep: () => void;
   sleepDisabled?: boolean; // e.g. while Mochi is already asleep
   sleepLabel?: string;
+  /** Lets the tutorial highlight single items: ids 'item-<key>' (e.g. 'item-food') and 'sleep-button'. */
+  targetRef?: (id: string) => (node: ViewHandle | null) => void;
 };
 
 const TILE = 60;
 
 export const InventoryPanel = forwardRef<ViewHandle, Props>(function InventoryPanel(
-  { items, onSleep, sleepDisabled = false, sleepLabel = 'SLEEP' },
+  { items, onSleep, sleepDisabled = false, sleepLabel = 'SLEEP', targetRef },
   ref
 ) {
   const [open, setOpen] = useState(true);
@@ -51,6 +53,8 @@ export const InventoryPanel = forwardRef<ViewHandle, Props>(function InventoryPa
             {items.map((item) => (
               <Pressable
                 key={item.key}
+                ref={targetRef?.(`item-${item.key}`)}
+                collapsable={false}
                 onPress={item.onPress}
                 disabled={item.disabled}
                 accessibilityRole="button"
@@ -69,6 +73,8 @@ export const InventoryPanel = forwardRef<ViewHandle, Props>(function InventoryPa
           </View>
 
           <Pressable
+            ref={targetRef?.('sleep-button')}
+            collapsable={false}
             onPress={onSleep}
             accessibilityRole="button"
             disabled={sleepDisabled}

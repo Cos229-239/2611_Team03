@@ -1,42 +1,42 @@
-// src/components/tutorial/tutorialSteps.ts
-// Onboarding screens 3-6 as data. Every targetId must match a registerTarget('...') id on the Oasis screen.
-// Order follows the HUD top to bottom.
+// src/shared/tutorial/tutorialSteps.ts
+// The Pet Oasis tutorial, one entry per step (one progress dot each).
+// `targets`: every id listed lights up; the FIRST is the one Moodi's bubble points at.
+// Every id must match a registerTarget('...') on the Oasis screen (or the InventoryPanel).
 
 import type { TutorialStep } from './SpotlightProvider';
 
 export const OASIS_TUTORIAL: TutorialStep[] = [
   {
     id: 'health',
-    targetId: 'meter-health',
-    text: 'Health. Missed deadlines wear it down. Food brings it back. Mochi is tougher than you think.',
+    targets: ['meter-health', 'item-food'],
+    stat: 'Health',
+    gainedThrough: 'Consistent care, balanced routines, and food!',
+    moodi: 'sit',
+    moodiSide: 'left',
   },
   {
     id: 'energy',
-    targetId: 'meter-energy',
-    text: 'Energy. Snacks keep Mochi going. Unlike some people I could mention.',
-  },
-  {
-    id: 'mochi',
-    targetId: 'mochi',
-    text: "And this is Mochi. Mochi's face tells you how things are going, so keep an eye on it.",
+    targets: ['meter-energy', 'meter-bond', 'sleep-button'],
+    stat: 'Energy',
+    gainedThrough: 'Rest, breaks, and a strong bond. (after all, Mochi grows with you!)',
+    moodi: 'jump',
+    moodiSide: 'right',
   },
   {
     id: 'happiness',
-    targetId: 'meter-happiness',
-    text: 'Happiness goes up every time you actually finish something. A novel concept, I know.',
-  },
-  {
-    id: 'bond',
-    targetId: 'meter-bond',
-    text: 'Bond. Show up, take care of Mochi, keep your commitments. The closer you are, the more you earn.',
-  },
-  {
-    id: 'care',
-    targetId: 'action-bar',
-    text: 'Food for health, snacks for energy, Sleep when Mochi runs low. Grooming is coming soon.',
+    targets: ['meter-happiness', 'meter-bond', 'item-snack'],
+    stat: 'Happiness',
+    gainedThrough: 'Completing objectives, a strong bond, and snacks!',
+    moodi: 'wave',
+    moodiSide: 'left',
   },
   {
     id: 'closing',
-    text: "Mochi's well-being is nurtured through the goals you set, the progress you make, and the commitments you keep.",
+    targets: ['mochi'], // the bubble sits by Mochi, with no dimming
+    dim: false,
+    text: 'As you grow, achieve, and stay committed to yourself, so does',
+    emphasis: 'Mochi. 💜',
+    moodi: 'stand',
+    moodiSide: 'left',
   },
 ];

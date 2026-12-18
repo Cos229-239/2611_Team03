@@ -1,105 +1,229 @@
-// src/components/tutorial/SpotlightOverlay.tsx
-// Draws the dimmed screen with a "hole" over the target, plus Moodi's speech bubble.
-//
-// The hole is made from FOUR dim rectangles (above, below, left, right of the target).
-// No SVG masks, no native modules, works in Expo Go on iOS and Android.
-// Bonus: taps inside the hole reach the real element underneath, so a step can say "tap Feed".
+// src/shared/tutorial/SpotlightOverlay.tsx
+// Draws one tutorial step:
+//  - the screen dimmed, with a rounded "glass" hole over EVERY target of the step (an SVG mask, so any number of holes)
+//  - Moodi's angled HUD bubble next to the main target, with Moodi's pose beside it
+//  - Skip (or Finish on the last step) pinned top-right, and progress dots at the bottom
+// Taps on the app underneath are blocked: the user moves through with NEXT / DONE.
 
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import type { Rect } from './SpotlightProvider';
+import { useState } from 'react';
+import { Image, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, Mask, Polygon, Rect as SvgRect } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MOODI_THEME } from '../../theme/moodiTheme';
+import { colors, fonts } from '../theme/theme';
+import { MOODI_POSES } from './moodiPoses';
+import type { Measured, Rect, TutorialStep } from './SpotlightProvider';
 
-const PAD = 8; // breathing room around the highlighted element
-const DIM = 'rgba(10, 4, 25, 0.8)';
+const PAD = 6; // breathing room around each highlighted target
+const HOLE_RADIUS = 18;
+const DIM = 'rgba(8, 4, 22, 0.8)';
+const GAP = 14; // space between the main target and the bubble
+const BUBBLE_MAX_W = 380;
+const CHAMFER = 14; // size of the bubble's cut corners
+const MOODI_SIZE = 76;
+const DOTS_RESERVE = 56; // keep the bubble clear of the progress dots
 
 type Props = {
-  rect: Rect | null;
-  text: string;
-  isLast: boolean;
+  step: TutorialStep;
+  measured: Measured;
+  stepIndex: number;
+  stepCount: number;
   onNext: () => void;
+  onSkip: () => void;
 };
 
-export function SpotlightOverlay({ rect, text, isLast, onNext }: Props) {
-  const { width: W, height: H } = useWindowDimensions();
+const pad = (r: Rect): Rect => ({ x: r.x - PAD, y: r.y - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 });
 
-  const hole = rect
-    ? { x: rect.x - PAD, y: rect.y - PAD, w: rect.width + PAD * 2, h: rect.height + PAD * 2 }
-    : null;
+export function SpotlightOverlay({ step, measured, stepIndex, stepCount, onNext, onSkip }: Props) {
+  const insets = useSafeAreaInsets();
+  const [bubble, setBubble] = useState({ w: 0, h: 0 });
+  const { w: W, h: H } = measured.size;
+  const isLast = stepIndex === stepCount - 1;
+  const dim = step.dim !== false;
+  const holes = measured.holes.map(pad);
 
-  // Put the bubble below the target if there's room, otherwise above it.
-  let bubblePosition: { top?: number; bottom?: number };
-  if (!hole) bubblePosition = { top: H * 0.38 };
-  else if (hole.y + hole.h < H * 0.6) bubblePosition = { top: hole.y + hole.h + 16 };
-  else bubblePosition = { bottom: H - hole.y + 16 };
+  const onBubbleLayout = (e: LayoutChangeEvent) => {
+    const w = Math.round(e.nativeEvent.layout.width);
+    const h = Math.round(e.nativeEvent.layout.height);
+    setBubble((b) => (b.w === w && b.h === h ? b : { w, h }));
+  };
+
+  // ---- Bubble placement: below the main target if it fits, otherwise above; centered on it horizontally ----
+  const bubbleW = Math.min(W - 32, BUBBLE_MAX_W);
+  const topLimit = insets.top + 56; // clear of Skip
+  const bottomLimit = H - DOTS_RESERVE - insets.bottom;
+  let top: number;
+  let left: number;
+  if (measured.primary) {
+    const p = pad(measured.primary);
+    const below = p.y + p.height + GAP;
+    top = below + bubble.h <= bottomLimit ? below : p.y - GAP - bubble.h;
+    left = p.x + p.width / 2 - bubbleW / 2;
+  } else {
+    top = H * 0.5 - bubble.h / 2;
+    left = W / 2 - bubbleW / 2;
+  }
+  top = Math.max(topLimit, Math.min(top, bottomLimit - bubble.h));
+  left = Math.max(16, Math.min(left, W - bubbleW - 16));
+
+  const pose = step.moodi ? MOODI_POSES[step.moodi] : undefined;
+  const side = step.moodiSide ?? 'left';
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {hole ? (
-        <>
-          <View style={[styles.dim, { top: 0, left: 0, width: W, height: Math.max(0, hole.y) }]} />
-          <View
-            style={[
-              styles.dim,
-              { top: hole.y + hole.h, left: 0, width: W, height: Math.max(0, H - hole.y - hole.h) },
-            ]}
-          />
-          <View style={[styles.dim, { top: hole.y, left: 0, width: Math.max(0, hole.x), height: hole.h }]} />
-          <View
-            style={[
-              styles.dim,
-              { top: hole.y, left: hole.x + hole.w, width: Math.max(0, W - hole.x - hole.w), height: hole.h },
-            ]}
-          />
-          <View
-            pointerEvents="none"
-            style={[styles.ring, { top: hole.y, left: hole.x, width: hole.w, height: hole.h }]}
-          />
-        </>
-      ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: DIM }]} />
+    // Fills the provider's area and blocks taps on the app underneath.
+    <View style={StyleSheet.absoluteFill}>
+      {dim && (
+        <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <Mask id="spotlight-holes" x="0" y="0" width={W} height={H} maskUnits="userSpaceOnUse">
+              <SvgRect x="0" y="0" width={W} height={H} fill="white" />
+              {holes.map((r, i) => (
+                <SvgRect key={i} x={r.x} y={r.y} width={r.width} height={r.height} rx={HOLE_RADIUS} fill="black" />
+              ))}
+            </Mask>
+          </Defs>
+          <SvgRect x="0" y="0" width={W} height={H} fill={DIM} mask="url(#spotlight-holes)" />
+          {/* soft glass outline on each highlight */}
+          {holes.map((r, i) => (
+            <SvgRect
+              key={`o${i}`}
+              x={r.x}
+              y={r.y}
+              width={r.width}
+              height={r.height}
+              rx={HOLE_RADIUS}
+              fill="rgba(255,255,255,0.05)"
+              stroke={i === 0 ? 'rgba(201,167,255,0.75)' : 'rgba(201,167,255,0.4)'}
+              strokeWidth={1.5}
+            />
+          ))}
+        </Svg>
       )}
 
-      <View style={[styles.bubble, bubblePosition]}>
-        <Text style={styles.speaker}>MOODI</Text>
-        <Text style={styles.text}>{text}</Text>
-        <Pressable onPress={onNext} style={styles.button} hitSlop={8}>
-          <Text style={styles.buttonText}>{isLast ? "Let's go" : 'Next'}</Text>
+      {/* Moodi's bubble. Hidden for the one frame before its size is known, so it never jumps. */}
+      <View
+        onLayout={onBubbleLayout}
+        style={[styles.bubble, { width: bubbleW, top, left, opacity: bubble.h > 0 ? 1 : 0 }]}
+      >
+        {bubble.w > 0 && (
+          <Svg width={bubble.w} height={bubble.h} style={StyleSheet.absoluteFill}>
+            <Polygon
+              points={chamfer(bubble.w, bubble.h)}
+              fill="rgba(40, 22, 80, 0.94)"
+              stroke={MOODI_THEME.colors.cardBorderHero}
+              strokeWidth={1.5}
+            />
+          </Svg>
+        )}
+
+        {!pose && <Text style={styles.speaker}>MOODI</Text>}
+        {step.stat ? (
+          <>
+            <Text style={styles.headline}>
+              This is <Text style={styles.mochiName}>Mochi’s</Text> <Text style={styles.stat}>{step.stat}</Text>
+            </Text>
+            <Text style={styles.sub}>Gained through:</Text>
+            <Text style={styles.reasons}>{step.gainedThrough}</Text>
+          </>
+        ) : (
+          <Text style={styles.body}>
+            {step.text}
+            {step.emphasis ? <Text style={styles.mochiName}>{` ${step.emphasis}`}</Text> : null}
+          </Text>
+        )}
+
+        <Pressable onPress={onNext} hitSlop={10} style={({ pressed }) => [styles.next, pressed && styles.pressed]}>
+          <Text style={styles.nextText}>{isLast ? 'DONE »' : 'NEXT »'}</Text>
         </Pressable>
+
+        {pose && (
+          <Image
+            source={pose}
+            resizeMode="contain"
+            style={[
+              styles.moodi,
+              side === 'left'
+                ? { left: -MOODI_SIZE * 0.45, bottom: -MOODI_SIZE * 0.3 }
+                : { right: -MOODI_SIZE * 0.35, top: -MOODI_SIZE * 0.5 },
+            ]}
+          />
+        )}
+      </View>
+
+      {/* Skip, or Finish on the last step */}
+      <Pressable
+        onPress={isLast ? onNext : onSkip}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={isLast ? 'Finish tutorial' : 'Skip tutorial'}
+        style={({ pressed }) => [styles.skip, { top: insets.top + 10 }, pressed && styles.pressed]}
+      >
+        <Text style={styles.skipText}>{isLast ? 'Finish »' : 'Skip »'}</Text>
+      </Pressable>
+
+      {/* Progress dots */}
+      <View style={[styles.dots, { bottom: insets.bottom + 18 }]} pointerEvents="none">
+        {Array.from({ length: stepCount }, (_, i) => (
+          <View key={i} style={[styles.dot, i <= stepIndex && styles.dotDone]} />
+        ))}
       </View>
     </View>
   );
 }
 
+// An octagon with the corners cut off: the HUD-panel look from the mockups.
+function chamfer(w: number, h: number) {
+  const c = CHAMFER;
+  return `${c},0.75 ${w - c},0.75 ${w - 0.75},${c} ${w - 0.75},${h - c} ${w - c},${h - 0.75} ${c},${h - 0.75} 0.75,${h - c} 0.75,${c}`;
+}
+
+const T = MOODI_THEME.typography;
+
 const styles = StyleSheet.create({
-  dim: { position: 'absolute', backgroundColor: DIM },
-  ring: {
-    position: 'absolute',
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#c9a7ff',
-    shadowColor: '#b388ff',
-    shadowOpacity: 0.9,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-  },
   bubble: {
     position: 'absolute',
-    left: 20,
-    right: 20,
-    padding: 18,
-    borderRadius: 20,
-    backgroundColor: 'rgba(40, 22, 80, 0.95)',
-    borderWidth: 1,
-    borderColor: 'rgba(201, 167, 255, 0.5)',
-    gap: 10,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    alignItems: 'center',
+    gap: 4,
   },
-  speaker: { color: '#c9a7ff', fontSize: 12, fontWeight: '700', letterSpacing: 2 },
-  text: { color: '#fff', fontSize: 17, lineHeight: 24 },
-  button: {
+  speaker: { color: colors.label, fontSize: 11, fontWeight: '800', letterSpacing: 2, marginBottom: 2 },
+  headline: { color: '#ffffff', fontSize: T.label + 2, textAlign: 'center' },
+  mochiName: { color: colors.title, fontFamily: fonts.display, fontWeight: '900' },
+  stat: { color: colors.label, fontStyle: 'italic', textDecorationLine: 'underline' },
+  sub: { color: MOODI_THEME.colors.textSecondary, fontSize: T.caption + 1, marginTop: 2 },
+  reasons: { color: '#ffffff', fontSize: T.caption + 1, lineHeight: 18, textAlign: 'center' },
+  body: { color: '#ffffff', fontSize: T.label + 1, lineHeight: 21, textAlign: 'center' },
+
+  next: {
     alignSelf: 'flex-end',
-    paddingVertical: 10,
-    paddingHorizontal: 22,
-    borderRadius: 999,
-    backgroundColor: '#8b5cf6',
+    marginTop: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: MOODI_THEME.colors.cardBorderHero,
+    backgroundColor: 'rgba(20, 14, 44, 0.9)',
   },
-  buttonText: { color: '#fff', fontWeight: '700' },
+  nextText: { color: MOODI_THEME.colors.textPrimary, fontSize: 11, fontWeight: '800', letterSpacing: 1.5 },
+
+  moodi: { position: 'absolute', width: MOODI_SIZE, height: MOODI_SIZE },
+
+  skip: {
+    position: 'absolute',
+    right: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: MOODI_THEME.radius.buttonCompact,
+    borderWidth: 1.5,
+    borderColor: MOODI_THEME.colors.cardBorderHero,
+    backgroundColor: 'rgba(53, 16, 82, 0.9)',
+  },
+  skipText: { color: MOODI_THEME.colors.textPrimary, fontSize: T.label, fontWeight: '700' },
+  pressed: { opacity: 0.7 },
+
+  dots: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: 'rgba(201,167,255,0.3)' },
+  dotDone: { backgroundColor: colors.label },
 });

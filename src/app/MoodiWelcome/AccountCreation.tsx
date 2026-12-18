@@ -6,7 +6,6 @@ import { useAppState } from '@/moodiBrain/useAppState';
 
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
-import BottomNav from '@/components/BottomNav';
 
 const PlaceholderImage = require('@/assets/images/mascot-account.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
@@ -41,8 +40,10 @@ export default function AccountCreation() {
     if (password.length < 9) {  // This line of code checks if the password entered by the user is less than 9 characters long. If it is, it will display an alert message indicating that the password must be at least 9 characters long.
       if(Platform.OS === 'web') {
         alert('Password must be at least 9 characters long.');
-      return;
+      } else {
+        Alert.alert('Invalid Password', 'Password must be at least 9 characters long.');
       }
+      return;
     }
 
     updateUserProfile({ displayName: displayName, userEmail: email});  // This line of code calls the updateUserProfile function, passing in an object with the email and displayName values. This function is responsible for updating the user's profile with the provided email and displayName.
