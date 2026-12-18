@@ -342,18 +342,26 @@ export const useAppState = create<AppState>()(
         ? state.connectedChildren
         : [...state.connectedChildren, child],
     }));
-    void supabase
-      .from('connected_children')
-      .upsert({ id: child.id, adult_id: 'adult-1', display_name: child.displayName })
+    // grab logged in user id, or use adult-1 if testing logged out
+    void supabase.auth.getUser().then(({ data }) => {
+      const adultId = data.user?.id ?? 'adult-1';
+      return supabase
+        .from('connected_children')
+        .upsert({ id: child.id, adult_id: adultId, display_name: child.displayName });
+    })
       .then(({ error }) => {
         if (error) console.warn('Supabase addConnectedChild error:', error.message);
       });
   },
   fetchConnectedChildren: async () => {
+    // grab logged in user id, or use adult-1 if testing logged out
+    const { data: userData } = await supabase.auth.getUser();
+    const adultId = userData.user?.id ?? 'adult-1';
+
     const { data, error } = await supabase
       .from('connected_children')
       .select('id, display_name')
-      .eq('adult_id', 'adult-1')
+      .eq('adult_id', adultId)
       .order('created_at', { ascending: true });
     if (error) {
       console.warn('Supabase fetchConnectedChildren error:', error.message);
