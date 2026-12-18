@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAppState } from '../../moodiBrain/useAppState';
+import { signOut } from '@/lib/auth';
 import { MOODI_THEME } from '../../theme/moodiTheme';
 import MoodiCard from '../../components/ui/MoodiCard';
 import MoodiButton from '../../components/ui/MoodiButton';
@@ -63,6 +64,19 @@ export default function SettingsScreen() {
     if (Platform.OS !== 'web') {
       Alert.alert('Saved', 'Your account settings have been updated.');
     }
+  };
+
+  const handleLogout = async () => {
+    const { error } = await signOut();
+    if (error) {
+      if (Platform.OS === 'web') {
+        setSavedNotice(error);
+      } else {
+        Alert.alert('Logout Failed', error);
+      }
+      return;
+    }
+    router.replace('/MoodiLogin' as any);
   };
 
   return (
@@ -204,6 +218,14 @@ export default function SettingsScreen() {
               }}
             />
             <MoodiButton label="Add Child" onPress={handleAddChild} />
+          </MoodiCard>
+
+          <MoodiCard variant="soft" style={styles.card}>
+            <MoodiButton
+              label="Log Out"
+              variant="ghost"
+              onPress={handleLogout}
+            />
           </MoodiCard>
         </ScrollView>
 
