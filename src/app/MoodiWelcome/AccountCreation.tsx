@@ -3,6 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import { useAppState } from '@/moodiBrain/useAppState';
+import { supabase } from '@/lib/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 import Button from '@/components/button';
 import ImageViewer from '@/components/image-viewer';
@@ -14,10 +16,19 @@ export default function AccountCreation() {
   const[displayName, setDisplayName] = useState('');  // This block of code creates a state variable called displayName and a function called setDisplayName to update the value of displayName. The initial value of displayName is an empty string. This allows the app to store and manage the user's display name input in the account creation form.
   const [email, setEmail] = useState('');          // This block of code creates a state variable called email and a function called setEmail to update the value of email. The initial value of email is an empty string. This allows the app to store and manage the user's email input in the account creation form.
   const [password, setPassword] = useState('');    // This block of code creates a state variable called password and a function called setPassword to update the value of password. The initial value of password is an empty string. This allows the app to store and manage the user's password input in the account creation form.
+  const [loading, setLoading] = useState(false); 
 
   const updateUserProfile = useAppState((state) => state.updateUserProfile);
 
-  const handleCreateAccount = () => {
+  const showError = (title: string, message: string) => {
+    if(Platform.OS === 'web'){
+      alert(message);
+    } else {
+      Alert.alert(title, message);
+    }
+  }
+
+  const handleCreateAccount = async () => {
     if (!displayName || !email || !password) {
       if(Platform.OS === 'web') {
         alert('Please fill in both email and password fields.');        //If user doesnt type both the password and email in the input fields and tries to
@@ -46,8 +57,38 @@ export default function AccountCreation() {
       return;
     }
 
-    updateUserProfile({ displayName: displayName, userEmail: email});  // This line of code calls the updateUserProfile function, passing in an object with the email and displayName values. This function is responsible for updating the user's profile with the provided email and displayName.
+    setLoading(true);
+    try{
+      const { data, error: signUpError } = await supabase.auth.signUp({ email: email, password});
+
+      if(signUpError){
+        showError('sign up failed', signUpError.message);
+        return;
+      }
+
+       if (data.user) {
+        const { error: profileError } = await supabase.from('profiles').insert({
+          id: data.user.id,
+          display_name: displayName.trim(),
+          role: 'adult',
+        });
+
+      if(profileError){
+        showError('Profile Error', profileError.message);
+        return;
+      }
+
+      updateUserProfile({ displayName: displayName, userEmail: email});  // This line of code calls the updateUserProfile function, passing in an object with the email and displayName values. This function is responsible for updating the user's profile with the provided email and displayName.
+
+      await AsyncStorage.setItem('@moodi_account_created_v1', 'true')
+    }
+
     router.replace('/MoodiWelcome/CreatePasskey');   // If both fields are filled, it will navigate the user to the CreatePasskey screen
+    } catch {
+      showError('Error', 'An unexpected error has occured');
+    } finally{
+      setLoading(false);
+    }
   }
   return (
     <SafeAreaView style={styles.container}>
