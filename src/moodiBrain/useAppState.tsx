@@ -1,4 +1,5 @@
 ﻿import { supabase } from '@/lib/supabase';
+import { upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
@@ -459,6 +460,23 @@ export const useAppState = create<AppState>()(
         requiresReview: newTask.assignedTo === 'adult-1' ? false : Boolean(newTask.requiresReview) || newTask.effort >= 3,
         progress: 'planned',
       };
+      // Fire-and-forget sync to Supabase so local UI stays instant
+      supabase.auth.getUser().then(({ data }) => {
+        if (!data.user) return;
+        upsertRemoteTask({
+          id: created.id,
+          owner_id: data.user.id,
+          assigned_to_child_id: created.assignedTo === 'adult-1' ? null : created.assignedTo,
+          title: created.title,
+          description: created.description ?? null,
+          effort: created.effort,
+          treat_reward: created.treatReward,
+          progress: created.progress === 'planned' ? 'not_started' : (created.progress as any),
+          due_date: created.targetDate,
+          requires_photo_review: created.requiresReview,
+        });
+      });
+
       return { tasks: [created, ...state.tasks] };
     }),
 
@@ -783,6 +801,7 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
 
 
 

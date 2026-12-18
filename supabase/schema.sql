@@ -75,3 +75,80 @@ create policy "users delete own moodi photos"
     bucket_id = 'photo-bucket'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- tasks created in add-task and managed in calendar-view
+create table if not exists public.tasks (
+  id text primary key,
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  assigned_to_child_id text references public.connected_children (id) on delete set null,
+  title text not null,
+  description text,
+  category text,
+  effort integer not null default 1 check (effort between 1 and 4),
+  treat_reward integer not null default 1,
+  progress text not null default 'not_started' check (progress in ('not_started', 'in_progress', 'pending-review', 'completed')),
+  due_date text,
+  requires_photo_review boolean not null default false,
+  before_photo_url text,
+  after_photo_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- turn on row security for tasks
+alter table public.tasks enable row level security;
+
+-- task rules: owners and linked adults can read, add, update, and delete
+create policy "users read own tasks"
+  on public.tasks for select
+  using (
+    auth.uid() = owner_id
+    or assigned_to_child_id in (
+      select id from public.connected_children where adult_id = auth.uid()::text
+    )
+  );
+
+create policy "users insert own tasks"
+  on public.tasks for insert
+  with check (auth.uid() = owner_id);
+
+create policy "users update own tasks"
+  on public.tasks for update
+  using (
+    auth.uid() = owner_id
+    or assigned_to_child_id in (
+      select id from public.connected_children where adult_id = auth.uid()::text
+    )
+  );
+
+create policy "users delete own tasks"
+  on public.tasks for delete
+  using (auth.uid() = owner_id);
+
+-- stores Mochi's stats, treat wallet, and streak per user
+create table if not exists public.pet_state (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  health integer not null default 80,
+  happiness integer not null default 80,
+  energy integer not null default 80,
+  treats_balance integer not null default 3,
+  streak_days integer not null default 0,
+  is_streak_active boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+-- turn on row security for pet_state
+alter table public.pet_state enable row level security;
+
+-- pet_state rules: users only read and update their own pet state
+create policy "users read own pet_state"
+  on public.pet_state for select
+  using (auth.uid() = user_id);
+
+create policy "users insert own pet_state"
+  on public.pet_state for insert
+  with check (auth.uid() = user_id);
+
+create policy "users update own pet_state"
+  on public.pet_state for update
+  using (auth.uid() = user_id);
