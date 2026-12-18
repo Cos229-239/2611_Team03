@@ -48,3 +48,25 @@ export async function deleteMoodiPhoto(
   const { error } = await supabase.storage.from(BUCKET).remove([path]);
   return { error: error?.message ?? null };
 }
+
+// Resolves a bucket path or existing URL for cross-profile viewing (e.g., adult reviewing child proof)
+export async function getMoodiPhotoUrl(
+  pathOrUrl: string,
+  expiresInSeconds = 3600,
+): Promise<{ url: string | null; error: string | null }> {
+  // Pass through local file URIs or already-resolved HTTP(S) URLs
+  if (/^(https?:\/\/|file:\/\/|content:\/\/|data:)/i.test(pathOrUrl)) {
+    return { url: pathOrUrl, error: null };
+  }
+
+  // Request a time-limited signed URL so private buckets still render across accounts
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrl(pathOrUrl, expiresInSeconds);
+
+  if (error) {
+    return { url: null, error: error.message };
+  }
+
+  return { url: data?.signedUrl ?? null, error: null };
+}

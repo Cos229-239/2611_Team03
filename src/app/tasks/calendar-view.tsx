@@ -1,7 +1,8 @@
-// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
+﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  type ImageSourcePropType,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,10 +13,25 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppState } from '../../moodiBrain/useAppState';
+// Session check helper for forced-browsing guards
+import { supabase } from '../../lib/supabase';
+// Resolves bucket paths into viewable URLs for cross-profile photo review
+import { getMoodiPhotoUrl } from '../../lib/storage';
+// Pure mood calculator so the calendar header shows Mochi's real mood
+import { getMochiMood, type MochiMood } from '../../game/mochiBrain/mood';
 import { calculateTimingFeel, Task, TimingFeel } from '../../dataPoints/moodiData';
 import BottomNav from '../../components/BottomNav';
 import MoodiCard from '../../components/ui/MoodiCard';
 import { MOODI_THEME } from '../../theme/moodiTheme';
+
+// Maps Mochi's mood state to a real image asset
+const MOCHI_MOOD_IMAGES: Record<MochiMood, ImageSourcePropType> = {
+  happy: require('../../../assets/images/pet-oasis/mochi/mochi-happy-1.png'),
+  idle: require('../../../assets/images/pet-oasis/mochi/mochi-idle-1.png'),
+  sad: require('../../../assets/images/pet-oasis/mochi/mochi-sad-1.png'),
+  sleeping: require('../../../assets/images/pet-oasis/mochi/mochi-sleeping-1.png'),
+  sick: require('../../../assets/images/pet-oasis/mochi/mochi-sad-1.png'),
+};
 
 // Color badges for each stress-reduced timing feel option
 const FEEL_COLORS: Record<TimingFeel, { bg: string; text: string }> = {
@@ -68,6 +84,8 @@ function getWeekDates(anchorISO: string): {
 export default function CalendarTaskMainScreen() {
   // Pull live state and actions from our Zustand store
   const {
+    accountRole,
+    connectedChildren,
     currentRole,
     tasks,
     selectedDate,
@@ -90,7 +108,58 @@ export default function CalendarTaskMainScreen() {
   const [calendarMode, setCalendarMode] = useState<'daily' | 'weekly'>('daily');
   const [scheduleFilter, setParentFilter] = useState<'adult' | 'kids' | 'all'>('adult');
   const [showPhotoPreview, setShowPhotoPreview] = useState(true);
+  // Resolved URLs for cross-profile photo previews (handles private signed URLs)
+  const [resolvedBeforeUri, setResolvedBeforeUri] = useState<string | null>(null);
+  const [resolvedAfterUri, setResolvedAfterUri] = useState<string | null>(null);
 
+  // Resolve bucket paths whenever the photo preview card is open
+  React.useEffect(() => {
+    let active = true;
+    if (!showPhotoPreview || !photoReview) {
+      setResolvedBeforeUri(null);
+      setResolvedAfterUri(null);
+      return;
+    }
+
+    if (photoReview.beforeUri) {
+      getMoodiPhotoUrl(photoReview.beforeUri).then(({ url }) => {
+        if (active) setResolvedBeforeUri(url ?? photoReview.beforeUri ?? null);
+      });
+    } else {
+      setResolvedBeforeUri(null);
+    }
+
+    const afterSource = photoReview.afterUri || photoReview.photoUri;
+    if (afterSource) {
+      getMoodiPhotoUrl(afterSource).then(({ url }) => {
+        if (active) setResolvedAfterUri(url ?? afterSource);
+      });
+    } else {
+      setResolvedAfterUri(null);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [showPhotoPreview, photoReview]);
+
+  // Derive Mochi's mood from live stats so the card stays in sync
+  const mochiMood = useMemo(() => getMochiMood(petStats), [petStats]);
+  // Standalone adult accounts have no linked child profiles
+  const hasConnectedChildren = connectedChildren.length > 0;
+  // Guard against forced browsing when a session is explicitly signed out
+  React.useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (!data.session && !accountRole) {
+        router.replace('/MoodiLogin' as any);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [accountRole]);
   const weekDays = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
 
   // Quick lookup from ISO date -> short day label (e.g., "Fri 27") for Weekly view badges
@@ -286,8 +355,13 @@ export default function CalendarTaskMainScreen() {
               style={styles.mochiLeft}
               onPress={() => router.push('/(tabs)/PetOasis')}
             >
-              <Text style={styles.mochiFace}>(• ‿ •)</Text>
-              <View>
+              {/* Mochi mood avatar based on current stats */}
+              <Image
+                source={MOCHI_MOOD_IMAGES[mochiMood]}
+                style={styles.mochiAvatar}
+                resizeMode="contain"
+              />
+              <View style={styles.mochiMeta}>
                 <Text style={styles.mochiName}>
                   Mochi • {petSync.streakDays}d Streak  •
                 </Text>
@@ -309,7 +383,7 @@ export default function CalendarTaskMainScreen() {
             </Pressable>
           </MoodiCard>
           {/* Adult Notification: Child Progress Photo Review */}
-          {currentRole === 'adult' && photoReview && photoReview.status === 'pending' ? (
+          {currentRole === 'adult' && hasConnectedChildren && photoReview && photoReview.status === 'pending' ? (
             <MoodiCard variant="hero" style={styles.reviewAlertCard}>
               <View style={styles.reviewAlertHeader}>
                 <View style={styles.taskTitleWrap}>
@@ -338,7 +412,7 @@ export default function CalendarTaskMainScreen() {
                     <View style={styles.photoPreviewCol}>
                       <Text style={styles.photoPreviewLabel}>Before</Text>
                       <Image
-                        source={{ uri: photoReview.beforeUri }}
+                        source={{ uri: resolvedBeforeUri || photoReview.beforeUri }}
                         style={styles.photoPreviewImg}
                         resizeMode="cover"
                       />
@@ -350,7 +424,7 @@ export default function CalendarTaskMainScreen() {
                       {photoReview.slot === 'after' ? 'After' : 'Submitted'}
                     </Text>
                     <Image
-                      source={{ uri: photoReview.afterUri || photoReview.photoUri }}
+                      source={{ uri: resolvedAfterUri || photoReview.afterUri || photoReview.photoUri }}
                       style={styles.photoPreviewImg}
                       resizeMode="cover"
                     />
@@ -466,7 +540,7 @@ export default function CalendarTaskMainScreen() {
             })}
           </MoodiCard>
           {/* Adult Calendar Filter: My Adult Schedule vs Kids Missions vs All */}
-          {currentRole === 'adult' ? (
+          {currentRole === 'adult' && hasConnectedChildren ? (
             <View style={styles.modeToggle}>
               <Pressable
                 onPress={() => setParentFilter('adult')}
@@ -566,9 +640,11 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
+    gap: 4,
   },
-  mochiLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  mochiFace: { fontSize: 22, color: '#ffc4dc', fontWeight: '700' },
+  mochiLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
+  mochiAvatar: { width: 48, height: 48, borderRadius: 12 },
+  mochiMeta: { flex: 1, minWidth: 0 },
   mochiName: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   mochiStatsText: { color: '#d8b4fe', fontSize: 11, marginTop: 2 },
   feedBtn: {
@@ -583,6 +659,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    rowGap: 8,
     marginTop: 4,
   },
   weekArrowsRow: {
@@ -609,6 +687,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.1)',
     borderRadius: 10,
     padding: 2,
+    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
   },
   modeBtn: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 8 },
   modeBtnActive: { backgroundColor: MOODI_THEME.colors.primary },
@@ -621,11 +701,14 @@ const styles = StyleSheet.create({
     padding: 10,
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
+    gap: 4,
   },
   dayPill: {
     alignItems: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 9,
+    paddingHorizontal: 4,
+    flex: 1,
+    minWidth: 0,
     borderRadius: 12,
   },
   dayPillActive: { backgroundColor: MOODI_THEME.colors.navActivePill },
@@ -652,8 +735,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
-    gap: 10,
-  },
+          },
   taskCardCompleted: { opacity: 0.68 },
   taskTopRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   taskTitleWrap: { flex: 1 },
@@ -693,6 +775,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
+    gap: 4,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
@@ -764,6 +847,7 @@ const styles = StyleSheet.create({
     borderRadius: MOODI_THEME.radius.buttonCompact,
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
+    gap: 4,
   },
   viewPhotoBtnText: {
     color: MOODI_THEME.colors.textPrimary,
@@ -849,10 +933,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.cardBorder,
+    gap: 4,
   },
   emptyTitle: { color: '#ffffff', fontWeight: '700', fontSize: 15 },
   emptySub: { color: '#c9a7ff', fontSize: 13, marginTop: 4 },
 });
+
+
+
+
+
+
+
+
 
 
 

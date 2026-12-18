@@ -728,6 +728,32 @@ export const useAppState = create<AppState>()(
     {
       name: 'moodi-app-state',
       storage: createJSONStorage(() => AsyncStorage),
+      // Safely merge persisted slices onto current defaults so schema additions don't drop keys
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<typeof currentState>;
+        return {
+          ...currentState,
+          ...persisted,
+          userProfile: {
+            ...currentState.userProfile,
+            ...(persisted.userProfile ?? {}),
+          },
+          petStats: {
+            ...currentState.petStats,
+            ...(persisted.petStats ?? {}),
+          },
+          petSync: {
+            ...currentState.petSync,
+            ...(persisted.petSync ?? {}),
+          },
+          tasks: Array.isArray(persisted.tasks) ? persisted.tasks : currentState.tasks,
+          // progressPhotos is an object ({ before, after }), so merge keys safely instead of Array.isArray
+          progressPhotos: {
+            ...currentState.progressPhotos,
+            ...(persisted.progressPhotos ?? {}),
+          },
+        };
+      },
             partialize: (state) => ({
         accountRole: state.accountRole,
         currentRole: state.currentRole,
@@ -757,6 +783,8 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
 
 
 
