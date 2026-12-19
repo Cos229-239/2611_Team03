@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Alert,
   Animated,
   Easing,
   Image,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -20,6 +21,17 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import BottomNav from '@/components/BottomNav';
 import {
+  describeMoodiPhotoError,
+  getMoodiPhotoUrl,
+  uploadMoodiPhoto,
+} from '@/lib/storage';
+import {
+  listProgressPhotoReferences,
+  publishMoodiEvent,
+  saveProgressPhotoReference,
+} from '@/lib/notifications';
+import { useAuth } from '@/lib/useAuth';
+import {
   BreakdownProgress,
   BreakdownStep,
   useAppState,
@@ -29,9 +41,33 @@ import { MOODI_THEME } from '../../theme/moodiTheme';
 
 const defaultTask = 'Clean My Desk';
 const defaultCategory = 'Home / Cleaning';
-const deskReferencePhoto = {
-  uri: 'https://images.unsplash.com/photo-1566699270403-3f7e3f340664?auto=format&fit=crop&w=1400&q=85',
+function isOwnedPhotoPath(
+  path: string | null,
+  userId: string | null
+): path is string {
+  return Boolean(userId && path?.startsWith(`${userId}/`));
+}
+
+type BreakdownStepWithPhoto = BreakdownStep & { photoUri?: string | null };
+type BreakdownProgressWithStagePhotos = BreakdownProgress & {
+  stagePhotoPaths?: Record<string, string>;
 };
+
+function getStagePhotoPaths(
+  progress: BreakdownProgress | undefined
+): Record<string, string> {
+  const stagePhotoPaths = (
+    progress as BreakdownProgressWithStagePhotos | undefined
+  )?.stagePhotoPaths;
+  const paths = { ...stagePhotoPaths };
+  [20, 40, 60, 80].forEach((percentage, index) => {
+    const step = progress?.steps[index] as BreakdownStepWithPhoto | undefined;
+    if (!paths[String(percentage)] && step?.photoUri) {
+      paths[String(percentage)] = step.photoUri;
+    }
+  });
+  return paths;
+}
 
 const cleaningSteps: BreakdownStep[] = [
   {
@@ -74,37 +110,30 @@ const cleaningSteps: BreakdownStep[] = [
 const progressStages: {
   percentage: number;
   label: string;
-  imageSource: ImageSourcePropType;
 }[] = [
   {
     percentage: 0,
-    label: 'Original cluttered desk',
-    imageSource: deskReferencePhoto,
+    label: 'Before',
   },
   {
     percentage: 20,
     label: 'Trash removed',
-    imageSource: require('../../../assets/images/procrastination/desk-progress-20-trash-removed.jpg'),
   },
   {
     percentage: 40,
     label: 'Books put away',
-    imageSource: require('../../../assets/images/procrastination/desk-progress-40-books-put-away.jpg'),
   },
   {
     percentage: 60,
     label: 'Loose papers organized',
-    imageSource: require('../../../assets/images/procrastination/desk-progress-60-papers-organized.jpg'),
   },
   {
     percentage: 80,
     label: 'Cups and extra items removed',
-    imageSource: require('../../../assets/images/procrastination/desk-progress-80-items-removed.jpg'),
   },
   {
     percentage: 100,
-    label: 'Clean and organized desk',
-    imageSource: require('../../../assets/images/procrastination/desk-progress-100-clean-desk.jpg'),
+    label: 'After',
   },
 ];
 
@@ -113,6 +142,10 @@ function getStringParam(value: string | string[] | undefined) {
     return value[0];
   }
   return value;
+}
+
+function getErrorType(error: unknown) {
+  return error instanceof Error ? error.name : 'UnknownError';
 }
 
 export default function ProgressScreen() {
@@ -129,14 +162,34 @@ export default function ProgressScreen() {
   const categoryName = routeCategory || defaultCategory;
   const routeSessionId = getStringParam(params.sessionId);
   const routeTaskId = getStringParam(params.taskId) || null;
-  const sessionId =
-    routeSessionId ||
-    `${categoryName}:${taskName}`;
-  const beforePhotoParam = getStringParam(params.beforePhotoUri) || null;
+  const routeSession = useAppState((state) =>
+    routeSessionId ? state.breakdownProgress[routeSessionId] : undefined
+  );
+  const routeSessionMatchesTask = routeSession
+    ? routeSession.linkedTaskId && routeTaskId
+      ? routeSession.linkedTaskId === routeTaskId
+      : routeSession.taskName.trim().toLowerCase() ===
+          taskName.trim().toLowerCase() &&
+        routeSession.categoryName.trim().toLowerCase() ===
+          categoryName.trim().toLowerCase()
+    : true;
+  const replacementSessionId = routeSessionId
+    ? `${routeSessionId}:task:${
+        routeTaskId || `${categoryName}:${taskName}`.trim().toLowerCase()
+      }`
+    : `${categoryName}:${taskName}`;
+  const sessionId = routeSessionId
+    ? routeSessionMatchesTask
+      ? routeSessionId
+      : replacementSessionId
+    : `${categoryName}:${taskName}`;
+  const beforePhotoParam = routeSessionMatchesTask
+    ? getStringParam(params.beforePhotoUri) || null
+    : null;
 
   return (
     <BreakdownContent
-      key={sessionId}
+      key={`${sessionId}:${routeTaskId ?? ''}`}
       sessionId={sessionId}
       taskName={taskName}
       categoryName={categoryName}
@@ -159,9 +212,36 @@ function BreakdownContent({
   taskId: string | null;
   beforePhotoParam: string | null;
 }) {
+  const { user, loading: authLoading } = useAuth();
+  const authUserId = user?.id ?? null;
+  const authUserIdRef = useRef(authUserId);
+  authUserIdRef.current = authUserId;
   const storedSession = useAppState(
     (state) => state.breakdownProgress[sessionId]
   );
+  const inheritedBeforePhotoUri = useAppState((state) => {
+    const activeSessionId = state.activeBreakdownSessionId;
+    const activeSession = activeSessionId
+      ? state.breakdownProgress[activeSessionId]
+      : undefined;
+    const sessions = Object.values(state.breakdownProgress);
+    const matchingSession = [activeSession, ...sessions].find((candidate) => {
+      if (
+        !candidate ||
+        !isOwnedPhotoPath(candidate.beforePhotoUri, authUserId)
+      ) {
+        return false;
+      }
+      if (taskId) return candidate.linkedTaskId === taskId;
+      return (
+        candidate.taskName.trim().toLowerCase() ===
+          taskName.trim().toLowerCase() &&
+        candidate.categoryName.trim().toLowerCase() ===
+          categoryName.trim().toLowerCase()
+      );
+    });
+    return matchingSession?.beforePhotoUri ?? null;
+  });
   const saveBreakdownProgress = useAppState(
     (state) => state.saveBreakdownProgress
   );
@@ -184,15 +264,48 @@ function BreakdownContent({
   );
   const { width } = useWindowDimensions();
   const wideLayout = width >= 820;
-  const [steps, setSteps] = useState<BreakdownStep[]>(
+  const [steps, setSteps] = useState<BreakdownStepWithPhoto[]>(
     () => storedSession?.steps ?? cleaningSteps
   );
   const [beforePhotoUri, setBeforePhotoUri] = useState<string | null>(
-    () => storedSession?.beforePhotoUri ?? beforePhotoParam
+    () =>
+      storedSession?.beforePhotoUri ??
+      beforePhotoParam ??
+      inheritedBeforePhotoUri
   );
   const [afterPhotoUri, setAfterPhotoUri] = useState<string | null>(
     () => storedSession?.afterPhotoUri ?? null
   );
+  const [resolvedAfterPhoto, setResolvedAfterPhoto] = useState<{
+    path: string;
+    ownerId: string;
+    uri: string;
+  } | null>(null);
+  const [resolvedBeforePhoto, setResolvedBeforePhoto] = useState<{
+    path: string;
+    ownerId: string;
+    uri: string;
+  } | null>(null);
+  const [resolvedMilestonePhotos, setResolvedMilestonePhotos] = useState<
+    Record<string, { path: string; ownerId: string; uri: string | null }>
+  >({});
+  const [stagePhotoPaths, setStagePhotoPaths] = useState<
+    Record<string, string>
+  >(() => getStagePhotoPaths(storedSession));
+  const [localStagePhotos, setLocalStagePhotos] = useState<
+    Record<number, { ownerId: string; uri: string; storagePath?: string }>
+  >({});
+  const [stageUploadErrors, setStageUploadErrors] = useState<
+    Record<number, string>
+  >({});
+  const [uploadingPhotoStage, setUploadingPhotoStage] = useState<
+    number | null
+  >(null);
+  const [activePhotoStage, setActivePhotoStage] = useState<
+    number | null
+  >(null);
+  const [photoLoadError, setPhotoLoadError] = useState<string | null>(null);
+  const [beforePhotoLoadError, setBeforePhotoLoadError] = useState<string | null>(null);
   const [taskCompleted, setTaskCompleted] = useState(
     () => storedSession?.taskCompleted ?? false
   );
@@ -213,6 +326,10 @@ function BreakdownContent({
   } | null>(null);
   const [reduceMotion, setReduceMotion] = useState(true);
   const cameraRef = useRef<CameraView>(null);
+  const cameraOwnerIdRef = useRef<string | null>(null);
+  const localStepChangesRef = useRef(false);
+  const cameraRequestPendingRef = useRef(false);
+  const photoMutationVersionRef = useRef(0);
   const bounce = useRef(new Animated.Value(0)).current;
   const sparkleOpacity = useRef(new Animated.Value(0.55)).current;
   const lastCompletedCount = useRef(
@@ -220,14 +337,177 @@ function BreakdownContent({
   );
   const [permission, requestPermission] = useCameraPermissions();
 
+  useEffect(() => {
+    setExpandedPhoto(null);
+    setCameraOpen(false);
+    setCameraReady(false);
+    cameraOwnerIdRef.current = null;
+    setLocalStagePhotos({});
+    setStageUploadErrors({});
+    setActivePhotoStage(null);
+  }, [authUserId]);
+
+  useEffect(() => {
+    if (
+      !localStepChangesRef.current &&
+      storedSession?.steps &&
+      storedSession.steps !== steps
+    ) {
+      setSteps(storedSession.steps);
+      lastCompletedCount.current = storedSession.steps.filter(
+        (step) => step.complete
+      ).length;
+    }
+  }, [steps, storedSession?.steps]);
+
+  const beforePhotoPath = isOwnedPhotoPath(beforePhotoUri, authUserId)
+    ? beforePhotoUri
+    : null;
+  const afterPhotoPath = isOwnedPhotoPath(afterPhotoUri, authUserId)
+    ? afterPhotoUri
+    : null;
+  const resolvedAfterPhotoUri =
+    afterPhotoPath &&
+    resolvedAfterPhoto?.path === afterPhotoPath &&
+    resolvedAfterPhoto.ownerId === authUserId
+      ? resolvedAfterPhoto.uri
+      : null;
+  const resolvedBeforePhotoUri =
+    beforePhotoPath &&
+    resolvedBeforePhoto?.path === beforePhotoPath &&
+    resolvedBeforePhoto.ownerId === authUserId
+      ? resolvedBeforePhoto.uri
+      : null;
+  const displayBeforePhotoUri =
+    localStagePhotos[0]?.ownerId === authUserId
+      ? localStagePhotos[0].uri
+      : resolvedBeforePhotoUri;
+  const displayAfterPhotoUri =
+    localStagePhotos[100]?.ownerId === authUserId
+      ? localStagePhotos[100].uri
+      : resolvedAfterPhotoUri;
+  const isUploadingPhoto = uploadingPhotoStage !== null;
+  const milestonePhotoPaths = useMemo(
+    () =>
+      progressStages
+        .filter((stage) => stage.percentage > 0 && stage.percentage < 100)
+        .map((stage) => {
+          const storedPath = stagePhotoPaths[String(stage.percentage)] ?? null;
+          return {
+            percentage: stage.percentage,
+            path: isOwnedPhotoPath(storedPath, authUserId)
+              ? storedPath
+              : null,
+          };
+        }),
+    [authUserId, stagePhotoPaths]
+  );
+
+  useEffect(() => {
+    const storedPaths = getStagePhotoPaths(storedSession);
+    setStagePhotoPaths((current) => {
+      let next = current;
+      Object.entries(storedPaths).forEach(([percentage, path]) => {
+        if (!next[percentage]) {
+          if (next === current) next = { ...current };
+          next[percentage] = path;
+        }
+      });
+      return next;
+    });
+  }, [storedSession]);
+
+  useEffect(() => {
+    let active = true;
+    const mutationVersion = photoMutationVersionRef.current;
+    if (!authUserId || !sessionId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const restorePhotos = async () => {
+      try {
+        const photos = await listProgressPhotoReferences(sessionId, taskId);
+        if (
+          !active ||
+          authUserIdRef.current !== authUserId ||
+          mutationVersion !== photoMutationVersionRef.current
+        ) {
+          return;
+        }
+
+        const ownedPhotos = photos.filter((photo) =>
+          isOwnedPhotoPath(photo.storage_path, authUserId)
+        );
+        const byStage = new Map(
+          ownedPhotos.map((photo) => [photo.milestone, photo.storage_path])
+        );
+        const beforePath = byStage.get(0);
+        const afterPath = byStage.get(100);
+        if (beforePath) setBeforePhotoUri(beforePath);
+        if (afterPath) setAfterPhotoUri(afterPath);
+        setStagePhotoPaths((current) => {
+          const restored = { ...current };
+          [20, 40, 60, 80].forEach((percentage) => {
+            const path = byStage.get(percentage);
+            if (path) restored[String(percentage)] = path;
+          });
+          return restored;
+        });
+      } catch (error) {
+        if (active && authUserIdRef.current === authUserId) {
+          console.warn('[ProgressPhoto] saved photo references could not be restored', {
+            errorType: getErrorType(error),
+          });
+          setPhotoLoadError('Saved photo references could not be loaded.');
+        }
+      }
+    };
+
+    void restorePhotos();
+    return () => {
+      active = false;
+    };
+  }, [authUserId, sessionId, taskId]);
+
+  useEffect(() => {
+    if (isOwnedPhotoPath(beforePhotoUri, authUserId)) return;
+    const fallbackPhoto = [beforePhotoParam, inheritedBeforePhotoUri].find(
+      (path) => isOwnedPhotoPath(path, authUserId)
+    );
+    if (fallbackPhoto) setBeforePhotoUri(fallbackPhoto);
+  }, [
+    authUserId,
+    beforePhotoParam,
+    beforePhotoUri,
+    inheritedBeforePhotoUri,
+  ]);
+
+  useEffect(() => {
+    const savedAfterPhoto = storedSession?.afterPhotoUri ?? null;
+    if (isOwnedPhotoPath(savedAfterPhoto, authUserId)) {
+      setAfterPhotoUri(savedAfterPhoto);
+    }
+  }, [authUserId, storedSession?.afterPhotoUri]);
+
   const completedCount = steps.filter((step) => step.complete).length;
   const progressPercent = Math.round((completedCount / steps.length) * 100);
   const canCompleteTask =
     completedCount === steps.length &&
-    Boolean(afterPhotoUri) &&
+    Boolean(afterPhotoPath) &&
+    !isUploadingPhoto &&
+    !stageUploadErrors[100] &&
     !taskCompleted &&
     !taskPendingReview &&
     Boolean(linkedTask);
+  const afterPhotoNote = stageUploadErrors[100]
+    ? 'Photo was not saved. Please retake it.'
+    : uploadingPhotoStage === 100
+      ? 'Saving your after photo…'
+      : afterPhotoPath
+        ? 'Your actual photo'
+        : 'Capture after the cleaning steps';
   const encouragementMessages = [
     'A fresh start is enough for now. You can do this one small step at a time.',
     'Nice start! Every item you move is real progress.',
@@ -238,6 +518,194 @@ function BreakdownContent({
   ];
   const encouragement =
     encouragementMessages[Math.min(completedCount, encouragementMessages.length - 1)];
+
+  useEffect(() => {
+    let active = true;
+    setResolvedBeforePhoto(null);
+    setBeforePhotoLoadError(null);
+
+    if (!beforePhotoPath || !authUserId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const resolvePhoto = async () => {
+      try {
+        if (!active || authUserIdRef.current !== authUserId) return;
+
+        const { url, error } = await getMoodiPhotoUrl(beforePhotoPath);
+        if (error || !url) {
+          throw new Error(error ?? 'Unable to load the saved before photo.');
+        }
+
+        if (active && authUserIdRef.current === authUserId) {
+          setResolvedBeforePhoto({
+            path: beforePhotoPath,
+            ownerId: authUserId,
+            uri: url,
+          });
+          setLocalStagePhotos((current) => {
+            if (
+              current[0]?.ownerId !== authUserId ||
+              current[0].storagePath !== beforePhotoPath
+            ) {
+              return current;
+            }
+            const next = { ...current };
+            delete next[0];
+            return next;
+          });
+        }
+      } catch (error) {
+        if (active && authUserIdRef.current === authUserId) {
+          const message =
+            error instanceof Error ? error.message : 'Unable to load photo.';
+          setBeforePhotoLoadError(message);
+          console.error('[ProgressPhoto] signed URL resolution failed', {
+            stage: 0,
+            errorType: getErrorType(error),
+          });
+        }
+      }
+    };
+
+    void resolvePhoto();
+    return () => {
+      active = false;
+    };
+  }, [authUserId, beforePhotoPath]);
+
+  useEffect(() => {
+    let active = true;
+    setResolvedAfterPhoto(null);
+    setPhotoLoadError(null);
+
+    if (!afterPhotoPath || !authUserId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const resolvePhoto = async () => {
+      try {
+        if (!active || authUserIdRef.current !== authUserId) return;
+
+        const { url, error } = await getMoodiPhotoUrl(afterPhotoPath);
+        if (error || !url) {
+          throw new Error(error ?? 'Unable to load the saved after photo.');
+        }
+
+        if (
+          active &&
+          authUserIdRef.current === authUserId
+        ) {
+          setResolvedAfterPhoto({
+            path: afterPhotoPath,
+            ownerId: authUserId,
+            uri: url,
+          });
+          setLocalStagePhotos((current) => {
+            if (
+              current[100]?.ownerId !== authUserId ||
+              current[100].storagePath !== afterPhotoPath
+            ) {
+              return current;
+            }
+            const next = { ...current };
+            delete next[100];
+            return next;
+          });
+        }
+      } catch (error) {
+        if (active && authUserIdRef.current === authUserId) {
+          const message =
+            error instanceof Error ? error.message : 'Unable to load photo.';
+          setPhotoLoadError(message);
+          console.error('[ProgressPhoto] signed URL resolution failed', {
+            stage: 100,
+            errorType: getErrorType(error),
+          });
+        }
+      }
+    };
+
+    void resolvePhoto();
+    return () => {
+      active = false;
+    };
+  }, [afterPhotoPath, authUserId]);
+
+  useEffect(() => {
+    let active = true;
+    setResolvedMilestonePhotos({});
+
+    if (!authUserId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const resolveMilestonePhotos = async () => {
+      const entries = await Promise.all(
+        milestonePhotoPaths.map(async ({ percentage, path }) => {
+          if (!path) return null;
+
+          try {
+            if (!active || authUserIdRef.current !== authUserId) return null;
+            const { url, error } = await getMoodiPhotoUrl(path);
+            if (error || !url) {
+              throw new Error(error ?? 'Unable to load this milestone photo.');
+            }
+            return {
+              percentage,
+              photo: { path, ownerId: authUserId, uri: url },
+            };
+          } catch (error) {
+            console.error(
+              '[ProgressPhoto] signed URL resolution failed',
+              { stage: percentage, errorType: getErrorType(error) }
+            );
+            return {
+              percentage,
+              photo: { path, ownerId: authUserId, uri: null },
+            };
+          }
+        })
+      );
+
+      if (!active || authUserIdRef.current !== authUserId) return;
+
+      const resolved: Record<
+        string,
+        { path: string; ownerId: string; uri: string | null }
+      > = {};
+      entries.forEach((entry) => {
+        if (entry) resolved[String(entry.percentage)] = entry.photo;
+      });
+      setResolvedMilestonePhotos(resolved);
+      setLocalStagePhotos((current) => {
+        const next = { ...current };
+        entries.forEach((entry) => {
+          const percentage = entry?.percentage;
+          if (
+            entry?.photo.uri &&
+            percentage !== undefined &&
+            next[percentage]?.ownerId === authUserId &&
+            next[percentage]?.storagePath === entry.photo.path
+          ) {
+            delete next[percentage];
+          }
+        });
+        return next;
+      });
+    };
+
+    void resolveMilestonePhotos();
+    return () => {
+      active = false;
+    };
+  }, [authUserId, milestonePhotoPaths]);
 
   useEffect(() => {
     setActiveBreakDownTask(taskName);
@@ -271,9 +739,12 @@ function BreakdownContent({
   }, []);
 
   useEffect(() => {
-    const progress: BreakdownProgress = {
+    const latestStoredSession =
+      useAppState.getState().breakdownProgress[sessionId];
+    const progress: BreakdownProgressWithStagePhotos = {
       taskName,
       categoryName,
+      ownerId: authUserId,
       steps,
       progressPercent,
       beforePhotoUri,
@@ -281,9 +752,15 @@ function BreakdownContent({
       earnedRewardPoints,
       taskCompleted,
       completionDate,
-      linkedTaskId: storedSession?.linkedTaskId ?? null,
+      linkedTaskId:
+        taskId ?? linkedTask?.id ?? latestStoredSession?.linkedTaskId ?? null,
+      stagePhotoPaths: {
+        ...getStagePhotoPaths(latestStoredSession),
+        ...stagePhotoPaths,
+      },
     };
     saveBreakdownProgress(sessionId, progress);
+    localStepChangesRef.current = false;
   }, [
     afterPhotoUri,
     beforePhotoUri,
@@ -293,10 +770,12 @@ function BreakdownContent({
     progressPercent,
     saveBreakdownProgress,
     sessionId,
+    stagePhotoPaths,
     steps,
-    storedSession?.linkedTaskId,
+    taskId,
     taskCompleted,
     taskName,
+    linkedTask?.id,
   ]);
 
   useEffect(() => {
@@ -357,29 +836,105 @@ function BreakdownContent({
       return;
     }
 
+    const targetStep = steps.find((step) => step.id === stepId);
+    if (!targetStep) return;
+    const nextCompletedCount =
+      completedCount + (targetStep.complete ? -1 : 1);
+    const nextProgressPercent = Math.round(
+      (nextCompletedCount / steps.length) * 100
+    );
+    localStepChangesRef.current = true;
     setSteps((currentSteps) =>
       currentSteps.map((step) =>
         step.id === stepId ? { ...step, complete: !step.complete } : step
       )
     );
+    if (
+      nextProgressPercent > progressPercent &&
+      [20, 40, 60, 80, 100].includes(nextProgressPercent)
+    ) {
+      void publishMoodiEvent({
+        kind: 'milestone',
+        title: `${nextProgressPercent}% cleaning progress`,
+        body: `You completed another step for ${taskName}.`,
+        eventKey: `progress:${sessionId}:${nextProgressPercent}`,
+        taskId: taskId ?? linkedTask?.id ?? null,
+        sessionId,
+        milestone: nextProgressPercent,
+        shareWithParents: Boolean(taskId || linkedTask?.id),
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] cleaning milestone event failed', error);
+      });
+    }
   };
 
-  const openAfterCamera = async () => {
-    if (taskCompleted) {
+  const openPhotoCamera = async (photoStage: number) => {
+    if (
+      cameraOpen ||
+      isUploadingPhoto ||
+      cameraRequestPendingRef.current
+    ) {
+      console.warn('[ProgressPhoto] camera open skipped', {
+        stage: photoStage,
+        reason: cameraOpen
+          ? 'camera_already_open'
+          : isUploadingPhoto
+            ? 'photo_upload_in_progress'
+            : 'permission_request_in_progress',
+      });
+      return;
+    }
+    cameraRequestPendingRef.current = true;
+    const requestedByUserId = authUserId;
+    console.info('[ProgressPhoto] camera open requested', {
+      stage: photoStage,
+      permissionGranted: Boolean(permission?.granted),
+    });
+
+    setStageUploadErrors((current) => {
+      const next = { ...current };
+      delete next[photoStage];
+      return next;
+    });
+
+    if (authLoading || !authUserId) {
+      cameraRequestPendingRef.current = false;
+      console.warn('[ProgressPhoto] camera open denied', {
+        stage: photoStage,
+        reason: authLoading ? 'auth_loading' : 'not_signed_in',
+      });
+      Alert.alert(
+        'Sign in required',
+        'Sign in to your Moodi account before saving a photo.'
+      );
       return;
     }
 
     if (!permission?.granted) {
       try {
         const result = await requestPermission();
+        console.info('[ProgressPhoto] camera permission result', {
+          stage: photoStage,
+          granted: result.granted,
+        });
         if (!result.granted) {
+          cameraRequestPendingRef.current = false;
+          console.warn('[ProgressPhoto] camera open denied', {
+            stage: photoStage,
+            reason: 'permission_denied',
+          });
           Alert.alert(
             'Camera permission needed',
-            'Allow camera access to take an after photo.'
+            'Allow camera access to take a progress photo.'
           );
           return;
         }
       } catch (error) {
+        cameraRequestPendingRef.current = false;
+        console.error('[ProgressPhoto] camera permission failed', {
+          stage: photoStage,
+          errorType: getErrorType(error),
+        });
         Alert.alert(
           'Camera permission error',
           error instanceof Error ? error.message : 'Please try again.'
@@ -388,18 +943,60 @@ function BreakdownContent({
       }
     }
 
+    if (
+      !requestedByUserId ||
+      authUserIdRef.current !== requestedByUserId
+    ) {
+      cameraRequestPendingRef.current = false;
+      console.warn('[ProgressPhoto] camera open denied', {
+        stage: photoStage,
+        reason: 'account_changed',
+      });
+      Alert.alert(
+        'Account changed',
+        'Please reopen the camera from your current account.'
+      );
+      return;
+    }
+
+    cameraOwnerIdRef.current = requestedByUserId;
+    setActivePhotoStage(photoStage);
     setCameraReady(false);
     setCameraOpen(true);
+    cameraRequestPendingRef.current = false;
+    console.info('[ProgressPhoto] camera opening', { stage: photoStage });
+  };
+
+  const openAfterCamera = () => {
+    console.info('[ProgressPhoto] after photo button pressed', { stage: 100 });
+    void openPhotoCamera(100);
+  };
+  const openStageCamera = (percentage: number) => {
+    console.info('[ProgressPhoto] stage photo button pressed', {
+      stage: percentage,
+    });
+    void openPhotoCamera(percentage);
   };
 
   const handleCameraButtonPress = async (button: 'Snap Photo' | 'Cancel') => {
+    console.info('[ProgressPhoto] camera action pressed', {
+      action: button === 'Snap Photo' ? 'capture' : 'cancel',
+      stage: activePhotoStage,
+    });
     if (button === 'Cancel') {
+      if (isUploadingPhoto) return;
       setCameraOpen(false);
       setCameraReady(false);
+      setActivePhotoStage(null);
+      cameraOwnerIdRef.current = null;
       return;
     }
 
     if (!cameraReady) {
+      console.warn('[ProgressPhoto] capture blocked', {
+        stage: activePhotoStage,
+        reason: 'camera_not_ready',
+      });
       Alert.alert(
         'Camera is starting',
         'Wait for the camera preview, then try again.'
@@ -407,37 +1004,378 @@ function BreakdownContent({
       return;
     }
 
+    const photoStage = activePhotoStage;
+    const captureUserId = cameraOwnerIdRef.current;
+    if (
+      photoStage === null ||
+      !captureUserId ||
+      authUserIdRef.current !== captureUserId
+    ) {
+      setCameraOpen(false);
+      setCameraReady(false);
+      setActivePhotoStage(null);
+      cameraOwnerIdRef.current = null;
+      Alert.alert(
+        'Account changed',
+        'Please reopen the camera from your current account.'
+      );
+      return;
+    }
+    setUploadingPhotoStage(photoStage);
+    setStageUploadErrors((current) => {
+      const next = { ...current };
+      delete next[photoStage];
+      return next;
+    });
+    let capturedUri: string | null = null;
+    let failurePhase: 'capture' | 'compression' | 'upload' = 'capture';
     try {
       const camera = cameraRef.current;
       if (!camera) {
+        console.error('[ProgressPhoto] capture failed', {
+          stage: photoStage,
+          reason: 'camera_ref_unavailable',
+        });
+        setCameraOpen(false);
+        setCameraReady(false);
+        setActivePhotoStage(null);
         Alert.alert('Camera unavailable', 'Close the camera and try again.');
         return;
       }
 
+      photoMutationVersionRef.current += 1;
       const photo = await camera.takePictureAsync();
       if (!photo) {
+        console.error('[ProgressPhoto] capture failed', {
+          stage: photoStage,
+          reason: 'camera_returned_no_photo',
+        });
+        setCameraOpen(false);
+        setCameraReady(false);
+        setActivePhotoStage(null);
         Alert.alert('Photo not captured', 'Please try taking the photo again.');
         return;
       }
 
+      failurePhase = 'compression';
       const compressedUri = await compressPhotoUri(photo.uri);
-      setAfterPhotoUri(compressedUri);
+      capturedUri = compressedUri;
+      console.info('[ProgressPhoto] photo captured', { stage: photoStage });
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. Please try taking the photo again.');
+      }
+      setLocalStagePhotos((current) => ({
+        ...current,
+        [photoStage]: { ownerId: captureUserId, uri: compressedUri },
+      }));
+      setCameraOpen(false);
+      setCameraReady(false);
+      setActivePhotoStage(null);
+
+      const fileSessionId = sessionId.replace(/[^a-zA-Z0-9_-]/g, '-');
+      const fileName = `procrastination-stage-${photoStage}-${fileSessionId}-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}.jpg`;
+      failurePhase = 'upload';
+      console.info('[ProgressPhoto] upload started', { stage: photoStage });
+      const upload = await uploadMoodiPhoto(
+        compressedUri,
+        fileName,
+        captureUserId,
+      );
+      if (upload.error || !upload.path) {
+        console.error('[ProgressPhoto] storage upload failed', {
+          stage: photoStage,
+          bucket: upload.errorDetails?.bucket,
+          message: upload.errorDetails?.message ?? upload.error,
+          status: upload.errorDetails?.status,
+          statusCode: upload.errorDetails?.statusCode,
+          code: upload.errorDetails?.code,
+          details: upload.errorDetails?.details,
+          hint: upload.errorDetails?.hint,
+        });
+        throw new Error(
+          upload.error ??
+            `The ${photoStage}% photo was not saved.`
+        );
+      }
+      const uploadedPath = upload.path;
+      if (!isOwnedPhotoPath(uploadedPath, captureUserId)) {
+        throw new Error('The photo upload returned an unexpected account path.');
+      }
+
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. The photo was not saved to this screen.');
+      }
+
+      setLocalStagePhotos((current) => {
+        const existing = current[photoStage];
+        if (
+          existing?.ownerId !== captureUserId ||
+          existing.uri !== compressedUri
+        ) {
+          return current;
+        }
+        return {
+          ...current,
+          [photoStage]: {
+            ...existing,
+            storagePath: uploadedPath,
+          },
+        };
+      });
+      const photoRecord = await saveProgressPhotoReference({
+        taskId,
+        sessionId,
+        milestone: photoStage,
+        storagePath: uploadedPath,
+      });
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. The photo was not saved to this screen.');
+      }
+
+      setLocalStagePhotos((current) => {
+        const existing = current[photoStage];
+        if (
+          existing?.ownerId !== captureUserId ||
+          existing.uri !== compressedUri
+        ) {
+          return current;
+        }
+        return {
+          ...current,
+          [photoStage]: {
+            ...existing,
+            storagePath: uploadedPath,
+          },
+        };
+      });
+      setStageUploadErrors((current) => {
+        const next = { ...current };
+        delete next[photoStage];
+        return next;
+      });
+      if (photoStage === 0) {
+        setBeforePhotoUri(uploadedPath);
+      } else if (photoStage === 100) {
+        setAfterPhotoUri(uploadedPath);
+      } else {
+        setStagePhotoPaths((current) => ({
+          ...current,
+          [String(photoStage)]: uploadedPath,
+        }));
+      }
+      console.info('[ProgressPhoto] upload succeeded', { stage: photoStage });
+      void publishMoodiEvent({
+        kind: photoStage > 0 && photoStage < 100 ? 'milestone' : 'photo',
+        title:
+          photoStage === 0
+            ? 'Before photo saved'
+            : photoStage === 100
+              ? 'After photo saved'
+              : `${photoStage}% progress photo saved`,
+        body: `A photo for ${taskName} is ready.`,
+        eventKey: `photo:${photoRecord.id}`,
+        taskId,
+        sessionId,
+        photoId: photoRecord.id,
+        milestone: photoStage,
+        shareWithParents: Boolean(taskId),
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] progress-photo event failed', error);
+      });
       setCameraOpen(false);
       setCameraReady(false);
     } catch (error) {
+      setCameraOpen(false);
+      setCameraReady(false);
+      const message =
+        error instanceof Error ? error.message : 'Please try taking the photo again.';
+      console.error('[ProgressPhoto] photo operation failed', {
+        stage: photoStage,
+        phase: failurePhase,
+        errorType: getErrorType(error),
+        ...describeMoodiPhotoError(error),
+      });
+      if (capturedUri && authUserIdRef.current === captureUserId) {
+        setStageUploadErrors((current) => ({
+          ...current,
+          [photoStage]: message,
+        }));
+        if (failurePhase === 'upload' && authUserIdRef.current === captureUserId) {
+          void publishMoodiEvent({
+            kind: 'photo',
+            title: 'Photo upload needs another try',
+            body: 'Your local preview is still available. Try saving the photo again.',
+            eventKey: `photo-upload-failed:${sessionId}:${photoStage}:${Date.now()}`,
+            taskId: taskId || null,
+            sessionId,
+            milestone: photoStage,
+          }).catch((notificationError) => {
+            console.warn('[MoodiNotifications] photo-upload-failed event failed', notificationError);
+          });
+        }
+      }
       Alert.alert(
-        'Unable to take photo',
-        error instanceof Error ? error.message : 'Please try again.'
+        capturedUri
+          ? `${photoStage}% photo upload failed`
+          : 'Unable to take photo',
+        message
       );
+    } finally {
+      cameraOwnerIdRef.current = null;
+      setUploadingPhotoStage(null);
+      setActivePhotoStage(null);
+    }
+  };
+
+  const retryPhotoUpload = async (photoStage: number) => {
+    const photo = localStagePhotos[photoStage];
+    const captureUserId = authUserId;
+    if (
+      !photo ||
+      photo.ownerId !== captureUserId ||
+      !captureUserId ||
+      uploadingPhotoStage !== null
+    ) {
+      return;
+    }
+
+    photoMutationVersionRef.current += 1;
+    setUploadingPhotoStage(photoStage);
+    setStageUploadErrors((current) => {
+      const next = { ...current };
+      delete next[photoStage];
+      return next;
+    });
+    let phase: 'upload' | 'metadata' = photo.storagePath ? 'metadata' : 'upload';
+    try {
+      let storagePath = photo.storagePath;
+      if (!storagePath) {
+        const fileSessionId = sessionId.replace(/[^a-zA-Z0-9_-]/g, '-');
+        const fileName = `procrastination-stage-${photoStage}-${fileSessionId}-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}.jpg`;
+        console.info('[ProgressPhoto] photo retry started', {
+          stage: photoStage,
+        });
+        const upload = await uploadMoodiPhoto(
+          photo.uri,
+          fileName,
+          captureUserId,
+        );
+        if (upload.error || !upload.path) {
+          console.error('[ProgressPhoto] photo retry upload failed', {
+            stage: photoStage,
+            ...upload.errorDetails,
+          });
+          throw new Error(
+            upload.error ?? `The ${photoStage}% photo was not saved.`
+          );
+        }
+        storagePath = upload.path;
+        if (!isOwnedPhotoPath(storagePath, captureUserId)) {
+          throw new Error('The photo upload returned an unexpected account path.');
+        }
+        if (authUserIdRef.current !== captureUserId) {
+          throw new Error('Your account changed. The photo was not saved to this screen.');
+        }
+        setLocalStagePhotos((current) => {
+          const existing = current[photoStage];
+          return existing?.ownerId === captureUserId &&
+            existing.uri === photo.uri
+            ? {
+                ...current,
+                [photoStage]: { ...existing, storagePath },
+              }
+            : current;
+        });
+      }
+
+      if (
+        !isOwnedPhotoPath(storagePath, captureUserId) ||
+        authUserIdRef.current !== captureUserId
+      ) {
+        throw new Error('Your account changed. Please retry from the current account.');
+      }
+
+      phase = 'metadata';
+      const photoRecord = await saveProgressPhotoReference({
+        taskId: taskId || null,
+        sessionId,
+        milestone: photoStage,
+        storagePath,
+      });
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. The photo was not saved to this screen.');
+      }
+
+      if (photoStage === 0) {
+        setBeforePhotoUri(storagePath);
+      } else if (photoStage === 100) {
+        setAfterPhotoUri(storagePath);
+      } else {
+        setStagePhotoPaths((current) => ({
+          ...current,
+          [String(photoStage)]: storagePath,
+        }));
+      }
+      setLocalStagePhotos((current) => {
+        const existing = current[photoStage];
+        return existing?.ownerId === captureUserId &&
+          existing.uri === photo.uri
+          ? {
+              ...current,
+              [photoStage]: { ...existing, storagePath },
+            }
+          : current;
+      });
+      console.info('[ProgressPhoto] photo retry succeeded', {
+        stage: photoStage,
+      });
+      void publishMoodiEvent({
+        kind: photoStage > 0 && photoStage < 100 ? 'milestone' : 'photo',
+        title:
+          photoStage === 0
+            ? 'Before photo saved'
+            : photoStage === 100
+              ? 'After photo saved'
+              : `${photoStage}% progress photo saved`,
+        body: `A photo for ${taskName} is ready.`,
+        eventKey: `photo:${photoRecord.id}`,
+        taskId,
+        sessionId,
+        photoId: photoRecord.id,
+        milestone: photoStage,
+        shareWithParents: Boolean(taskId),
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] retried photo event failed', error);
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Please try saving the photo again.';
+      console.error('[ProgressPhoto] photo retry failed', {
+        stage: photoStage,
+        phase,
+        ...describeMoodiPhotoError(error),
+      });
+      setStageUploadErrors((current) => ({
+        ...current,
+        [photoStage]: message,
+      }));
+      Alert.alert(`${photoStage}% photo save failed`, message);
+    } finally {
+      setUploadingPhotoStage(null);
     }
   };
 
   const completeTask = () => {
-    if (!canCompleteTask || !afterPhotoUri) {
+    if (!canCompleteTask || !afterPhotoPath) {
       return;
     }
 
     const state = useAppState.getState();
+    const latestStoredSession = state.breakdownProgress[sessionId];
     const linkedTask = taskId
       ? state.tasks.find((task) => task.id === taskId)
       : state.tasks.find(
@@ -454,22 +1392,27 @@ function BreakdownContent({
       return;
     }
 
-    const currentProgress: BreakdownProgress = {
+    const currentProgress: BreakdownProgressWithStagePhotos = {
       taskName,
       categoryName,
+      ownerId: authUserId,
       steps,
       progressPercent,
-      beforePhotoUri,
-      afterPhotoUri,
+      beforePhotoUri: beforePhotoPath,
+      afterPhotoUri: afterPhotoPath,
       earnedRewardPoints,
       taskCompleted,
       completionDate,
       linkedTaskId: linkedTask.id,
+      stagePhotoPaths: {
+        ...getStagePhotoPaths(latestStoredSession),
+        ...stagePhotoPaths,
+      },
     };
     saveBreakdownProgress(sessionId, currentProgress);
 
     if (linkedTask.requiresReview && linkedTask.assignedTo !== 'adult-1') {
-      saveProgressPhoto('after', afterPhotoUri);
+      saveProgressPhoto('after', afterPhotoPath);
       setTaskPendingReview(true);
       return;
     }
@@ -502,7 +1445,7 @@ function BreakdownContent({
         category: categoryName,
         ...(taskId ? { taskId } : {}),
         ...(sessionId ? { sessionId } : {}),
-        ...(beforePhotoUri ? { beforePhotoUri } : {}),
+        ...(beforePhotoPath ? { beforePhotoUri: beforePhotoPath } : {}),
       },
     });
   };
@@ -600,32 +1543,32 @@ function BreakdownContent({
                 />
               </View>
               <View style={styles.sectionHeadingText}>
-                <Text style={styles.sectionTitle}>After Photo</Text>
+                <Text style={styles.sectionTitle}>
+                  {activePhotoStage !== null && activePhotoStage !== 100
+                    ? `${progressStages.find(
+                        (stage) => stage.percentage === activePhotoStage
+                      )?.label ?? 'Progress'} Photo`
+                    : 'After Photo'}
+                </Text>
                 <Text style={styles.sectionSubtitle}>
-                  Capture your desk after completing the cleaning steps.
+                  {activePhotoStage !== null && activePhotoStage !== 100
+                    ? `Capture the photo for the ${activePhotoStage}% milestone.`
+                    : 'Capture your desk after completing the cleaning steps.'}
                 </Text>
               </View>
             </View>
 
             <View style={[styles.userPhotoCard, styles.afterPhotoCard]}>
-              <Text style={styles.photoLabel}>After</Text>
+              <Text style={styles.photoLabel}>
+                {activePhotoStage !== null && activePhotoStage !== 100
+                  ? `${activePhotoStage}% Milestone`
+                  : 'After'}
+              </Text>
               <View style={styles.userPhotoFrame}>
-                {cameraOpen ? (
-                  <CameraView
-                    ref={cameraRef}
-                    style={styles.cameraPreview}
-                    facing="back"
-                    onCameraReady={() => setCameraReady(true)}
-                    onMountError={(error) => {
-                      setCameraOpen(false);
-                      setCameraReady(false);
-                      Alert.alert('Camera unavailable', error.message);
-                    }}
-                  />
-                ) : afterPhotoUri ? (
+                {displayAfterPhotoUri ? (
                   <>
                     <Image
-                      source={{ uri: afterPhotoUri }}
+                      source={{ uri: displayAfterPhotoUri }}
                       style={styles.userPhoto}
                       resizeMode="cover"
                       accessibilityLabel="Your actual after photo"
@@ -635,7 +1578,7 @@ function BreakdownContent({
                       accessibilityLabel="Expand your after photo"
                       onPress={() =>
                         setExpandedPhoto({
-                          source: { uri: afterPhotoUri },
+                          source: { uri: displayAfterPhotoUri },
                           label: 'Your after photo',
                         })
                       }
@@ -648,6 +1591,12 @@ function BreakdownContent({
                       />
                     </Pressable>
                   </>
+                ) : afterPhotoPath && !photoLoadError ? (
+                  <View style={styles.photoEmpty}>
+                    <Text style={styles.photoEmptyText}>
+                      Loading your saved after photo…
+                    </Text>
+                  </View>
                 ) : (
                   <View style={styles.photoEmpty}>
                     <MaterialCommunityIcons
@@ -656,19 +1605,23 @@ function BreakdownContent({
                       color="#C8B2DB"
                     />
                     <Text style={styles.photoEmptyText}>
-                      Your after photo will appear here
+                      {photoLoadError
+                        ? 'Your saved photo could not be loaded. Retake it to continue.'
+                        : 'Your after photo will appear here'}
                     </Text>
                   </View>
                 )}
               </View>
               <Text style={styles.photoNote}>
-                {afterPhotoUri
-                  ? 'Your actual photo'
-                  : 'Capture after the cleaning steps'}
+                {activePhotoStage !== null && activePhotoStage !== 100
+                  ? `The ${activePhotoStage}% photo will appear in its progress card.`
+                  : afterPhotoNote}
               </Text>
               {!cameraOpen && !taskCompleted && (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: isUploadingPhoto }}
+                  disabled={isUploadingPhoto}
                   onPress={openAfterCamera}
                   style={({ pressed }) => [
                     styles.afterPhotoButton,
@@ -676,41 +1629,25 @@ function BreakdownContent({
                   ]}
                 >
                   <MaterialCommunityIcons
-                    name={afterPhotoUri ? 'camera-retake-outline' : 'camera'}
+                    name={
+                      displayAfterPhotoUri
+                        ? 'camera-retake-outline'
+                        : 'camera'
+                    }
                     size={18}
                     color="#FFFFFF"
                   />
                   <Text style={styles.afterPhotoButtonText}>
-                    {afterPhotoUri ? 'Retake After Photo' : 'Take After Photo'}
+                    {uploadingPhotoStage === 100
+                      ? 'Saving Photo…'
+                      : displayAfterPhotoUri
+                        ? 'Retake After Photo'
+                        : 'Take After Photo'}
                   </Text>
                 </Pressable>
               )}
             </View>
 
-            {cameraOpen && (
-              <View style={styles.cameraActions}>
-                {(['Snap Photo', 'Cancel'] as const).map((button) => (
-                  <Pressable
-                    key={button}
-                    accessibilityRole="button"
-                    onPress={() => handleCameraButtonPress(button)}
-                    style={[
-                      styles.cameraActionButton,
-                      button === 'Snap Photo' && styles.snapButton,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.cameraActionText,
-                        button === 'Snap Photo' && styles.snapButtonText,
-                      ]}
-                    >
-                      {button === 'Snap Photo' ? '⌾  Snap Photo' : button}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
           </View>
 
           <View style={[styles.mainGrid, wideLayout && styles.mainGridWide]}>
@@ -922,7 +1859,7 @@ function BreakdownContent({
               <View style={styles.sectionHeadingText}>
                 <Text style={styles.sectionTitle}>Cleaning Progress Preview</Text>
                 <Text style={styles.sectionSubtitle}>
-                  Illustrative photos of similar desks, not your actual desk.
+                  Before, milestone, and after photos captured for this task.
                 </Text>
               </View>
             </View>
@@ -930,7 +1867,59 @@ function BreakdownContent({
             <View style={styles.stageGrid}>
               {progressStages.map((stage) => {
                 const isCurrentStage = stage.percentage === progressPercent;
-                const photoLabel = `${stage.label} reference photo`;
+                const milestonePath = milestonePhotoPaths.find(
+                  (photo) => photo.percentage === stage.percentage
+                )?.path ?? null;
+                const resolvedMilestonePhoto =
+                  resolvedMilestonePhotos[String(stage.percentage)];
+                const localStagePhoto =
+                  localStagePhotos[stage.percentage]?.ownerId === authUserId
+                    ? localStagePhotos[stage.percentage]
+                    : null;
+                const stagePhotoPath =
+                  stage.percentage === 0
+                    ? beforePhotoPath
+                    : stage.percentage === 100
+                      ? afterPhotoPath
+                      : milestonePath;
+                const stagePhotoUri =
+                  stage.percentage === 0
+                    ? displayBeforePhotoUri
+                    : stage.percentage === 100
+                      ? displayAfterPhotoUri
+                      : localStagePhoto?.uri ??
+                        (milestonePath &&
+                        resolvedMilestonePhoto?.path === milestonePath &&
+                        resolvedMilestonePhoto.ownerId === authUserId
+                          ? resolvedMilestonePhoto.uri
+                          : null);
+                const stageUploadError = stageUploadErrors[stage.percentage];
+                const isStageUploading =
+                  uploadingPhotoStage === stage.percentage;
+                const stagePhotoError =
+                  stage.percentage === 0
+                    ? Boolean(beforePhotoLoadError)
+                    : stage.percentage === 100
+                      ? Boolean(photoLoadError)
+                      : Boolean(
+                          milestonePath &&
+                            resolvedMilestonePhoto?.path === milestonePath &&
+                            !resolvedMilestonePhoto.uri
+                        );
+                const stagePhotoStatus = stageUploadError
+                  ? 'Local preview — upload failed'
+                  : isStageUploading
+                    ? 'Saving photo…'
+                    : stagePhotoUri
+                      ? 'Actual photo for this task'
+                      : stagePhotoPath
+                        ? stagePhotoError
+                          ? 'Saved photo unavailable'
+                          : 'Loading saved photo…'
+                        : 'No photo captured';
+                const photoLabel = stagePhotoUri
+                  ? `${stage.label} photo for ${taskName}`
+                  : stagePhotoStatus;
                 return (
                   <View
                     key={stage.percentage}
@@ -950,33 +1939,102 @@ function BreakdownContent({
                     </View>
                     <Text style={styles.stageLabel}>{stage.label}</Text>
                     <View style={styles.stageImageFrame}>
-                      <Image
-                        source={stage.imageSource}
-                        style={styles.stageImage}
-                        resizeMode="cover"
-                        accessibilityLabel={photoLabel}
-                      />
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Expand ${stage.label} reference photo`}
-                        onPress={() =>
-                          setExpandedPhoto({
-                            source: stage.imageSource,
-                            label: photoLabel,
-                          })
-                        }
-                        style={styles.expandButton}
-                      >
-                        <MaterialCommunityIcons
-                          name="fullscreen"
-                          size={18}
-                          color="#FFFFFF"
-                        />
-                      </Pressable>
+                      {stagePhotoUri ? (
+                        <>
+                          <Image
+                            source={{ uri: stagePhotoUri }}
+                            style={styles.stageImage}
+                            resizeMode="cover"
+                            accessibilityLabel={photoLabel}
+                          />
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Expand ${stage.label} photo`}
+                            onPress={() =>
+                              setExpandedPhoto({
+                                source: { uri: stagePhotoUri },
+                                label: photoLabel,
+                              })
+                            }
+                            style={styles.expandButton}
+                          >
+                            <MaterialCommunityIcons
+                              name="fullscreen"
+                              size={18}
+                              color="#FFFFFF"
+                            />
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Retake ${stage.label} photo`}
+                            accessibilityState={{
+                              disabled: isUploadingPhoto || cameraOpen,
+                            }}
+                            disabled={isUploadingPhoto || cameraOpen}
+                            onPress={() =>
+                              openStageCamera(stage.percentage)
+                            }
+                            style={styles.stageMilestoneRetake}
+                          >
+                            <MaterialCommunityIcons
+                              name="camera-retake-outline"
+                              size={18}
+                              color="#FFFFFF"
+                            />
+                          </Pressable>
+                        </>
+                      ) : (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Capture ${stage.label} photo`}
+                          accessibilityState={{
+                            disabled: isUploadingPhoto || cameraOpen,
+                          }}
+                          disabled={isUploadingPhoto || cameraOpen}
+                          onPress={() =>
+                            openStageCamera(stage.percentage)
+                          }
+                          style={styles.stagePhotoPlaceholder}
+                        >
+                          <MaterialCommunityIcons
+                            name="camera-plus-outline"
+                            size={23}
+                            color={MOODI_THEME.colors.gold}
+                          />
+                          <Text style={styles.stagePhotoPlaceholderText}>
+                            {isStageUploading
+                              ? 'Saving photo…'
+                              : stageUploadError
+                                ? 'Upload failed. Tap to retake.'
+                                : stagePhotoPath
+                                  ? 'Saved photo unavailable. Tap to retake.'
+                                  : 'No photo captured. Tap to capture.'}
+                          </Text>
+                        </Pressable>
+                      )}
                     </View>
                     <Text style={styles.stageDisclaimer}>
-                      Illustrative reference, not your actual desk
+                      {stagePhotoStatus}
                     </Text>
+                    {stageUploadError && localStagePhoto && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Retry saving the ${stage.percentage}% photo`}
+                        accessibilityState={{ disabled: isUploadingPhoto }}
+                        disabled={isUploadingPhoto}
+                        onPress={() =>
+                          void retryPhotoUpload(stage.percentage)
+                        }
+                        style={({ pressed }) => [
+                          styles.stageRetryButton,
+                          pressed && styles.stageRetryButtonPressed,
+                        ]}
+                      >
+                        <Text style={styles.stageRetryButtonText}>
+                          {isStageUploading ? 'Retrying…' : 'Retry upload'}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 );
               })}
@@ -1049,6 +2107,101 @@ function BreakdownContent({
 
         </View>
       </ScrollView>
+
+      <Modal
+        visible={cameraOpen}
+        animationType="fade"
+        presentationStyle="fullScreen"
+        onRequestClose={() => handleCameraButtonPress('Cancel')}
+        onShow={() =>
+          console.info('[ProgressPhoto] camera modal visible', {
+            stage: activePhotoStage,
+          })
+        }
+      >
+        <View style={styles.cameraModal}>
+          <View style={styles.cameraModalHeader}>
+            <Text style={styles.cameraModalTitle}>
+              {activePhotoStage === null
+                ? 'Progress photo'
+                : `${activePhotoStage}% — ${
+                    progressStages.find(
+                      (stage) => stage.percentage === activePhotoStage
+                    )?.label ?? 'Progress photo'
+                  }`}
+            </Text>
+            <Text style={styles.cameraModalSubtitle}>
+              Take a separate photo for this task milestone.
+            </Text>
+          </View>
+          {cameraOpen && (
+            <CameraView
+              ref={cameraRef}
+              style={styles.cameraModalPreview}
+              facing="back"
+              onCameraReady={() => {
+                setCameraReady(true);
+                console.info('[ProgressPhoto] camera preview ready', {
+                  stage: activePhotoStage,
+                });
+              }}
+              onMountError={(error) => {
+                console.error('[ProgressPhoto] camera mount failed', {
+                  stage: activePhotoStage,
+                  errorType: getErrorType(error),
+                });
+                setCameraOpen(false);
+                setCameraReady(false);
+                setActivePhotoStage(null);
+                cameraOwnerIdRef.current = null;
+                Alert.alert('Camera unavailable', error.message);
+              }}
+            />
+          )}
+          <View style={styles.cameraActions}>
+            {(['Snap Photo', 'Cancel'] as const).map((button) => (
+              <Pressable
+                key={button}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  button === 'Snap Photo'
+                    ? 'Capture this milestone photo'
+                    : 'Cancel photo capture'
+                }
+                accessibilityState={{
+                  disabled:
+                    isUploadingPhoto ||
+                    (button === 'Snap Photo' && !cameraReady),
+                }}
+                disabled={
+                  isUploadingPhoto ||
+                  (button === 'Snap Photo' && !cameraReady)
+                }
+                onPress={() => handleCameraButtonPress(button)}
+                style={[
+                  styles.cameraActionButton,
+                  button === 'Snap Photo' && styles.snapButton,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.cameraActionText,
+                    button === 'Snap Photo' && styles.snapButtonText,
+                  ]}
+                >
+                  {button === 'Snap Photo'
+                    ? isUploadingPhoto
+                      ? 'Saving Photo…'
+                      : cameraReady
+                        ? '⌾  Snap Photo'
+                        : 'Starting camera…'
+                    : button}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      </Modal>
 
       <BottomNav activeTab="progress" />
 
@@ -1350,6 +2503,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: MOODI_THEME.colors.gold,
   },
+  stageMilestoneRetake: {
+    position: 'absolute',
+    top: 9,
+    left: 9,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(31, 12, 49, 0.82)',
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.gold,
+  },
   afterPhotoButton: {
     minHeight: 42,
     flexDirection: 'row',
@@ -1369,14 +2535,39 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginLeft: 7,
   },
-  cameraPreview: {
+  cameraModal: {
+    flex: 1,
+    backgroundColor: '#1E0E2E',
+  },
+  cameraModalHeader: {
+    paddingTop: Platform.OS === 'ios' ? 48 : 22,
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    backgroundColor: '#2A1643',
+    borderBottomWidth: 1,
+    borderBottomColor: MOODI_THEME.colors.gold,
+  },
+  cameraModalTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  cameraModalSubtitle: {
+    color: '#E7D7F3',
+    fontSize: 12,
+    marginTop: 4,
+  },
+  cameraModalPreview: {
+    flex: 1,
     width: '100%',
-    height: '100%',
   },
   cameraActions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 4,
+    paddingHorizontal: 12,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 30 : 16,
+    backgroundColor: '#2A1643',
   },
   cameraActionButton: {
     flex: 1,
@@ -1709,10 +2900,44 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+  stagePhotoPlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    backgroundColor: '#2A193F',
+  },
+  stagePhotoPlaceholderText: {
+    color: '#D5C2E5',
+    fontSize: 10,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 5,
+  },
   stageDisclaimer: {
     color: '#D9C6E9',
     fontSize: 9,
     marginTop: 5,
+  },
+  stageRetryButton: {
+    alignSelf: 'flex-start',
+    minHeight: 34,
+    marginTop: 7,
+    paddingHorizontal: 11,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#4d2d78',
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.gold,
+  },
+  stageRetryButtonPressed: {
+    opacity: 0.84,
+  },
+  stageRetryButtonText: {
+    color: MOODI_THEME.colors.gold,
+    fontSize: 11,
+    fontWeight: '700',
   },
   completionCard: {
     alignItems: 'center',

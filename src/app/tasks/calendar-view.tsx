@@ -1,7 +1,9 @@
 ﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
+  Modal,
   type ImageSourcePropType,
   Pressable,
   ScrollView,
@@ -26,6 +28,14 @@ import { calculateTimingFeel, Task, TimingFeel } from '../../dataPoints/moodiDat
 import BottomNav from '../../components/BottomNav';
 import MoodiCard from '../../components/ui/MoodiCard';
 import { MOODI_THEME } from '../../theme/moodiTheme';
+import NotificationBell from '../../components/notifications/NotificationBell';
+import {
+  acknowledgeProgressPhoto,
+  listFamilyLinks,
+  listSharedProgressPhotos,
+  subscribeToNotifications,
+  type SharedProgressPhoto,
+} from '../../lib/notifications';
 
 // Maps Mochi's mood state to a real image asset
 const MOCHI_MOOD_IMAGES: Record<MochiMood, ImageSourcePropType> = {
@@ -106,6 +116,7 @@ export default function CalendarTaskMainScreen() {
     breakDownSteps,
     progressPhotos,
   } = useAppState();
+  const hasConnectedChildren = connectedChildren.length > 0;
 
   // Toggles between focused Daily task list and full 7-day Weekly task list (no monthly view)
   const [calendarMode, setCalendarMode] = useState<'daily' | 'weekly'>('daily');
@@ -114,6 +125,13 @@ export default function CalendarTaskMainScreen() {
   // Resolved URLs for cross-profile photo previews (handles private signed URLs)
   const [resolvedBeforeUri, setResolvedBeforeUri] = useState<string | null>(null);
   const [resolvedAfterUri, setResolvedAfterUri] = useState<string | null>(null);
+  const [sharedProgressPhotos, setSharedProgressPhotos] = useState<
+    Array<SharedProgressPhoto & { signedUrl: string | null }>
+  >([]);
+  const [sharedPhotosLoading, setSharedPhotosLoading] = useState(false);
+  const [sharedPhotosError, setSharedPhotosError] = useState('');
+  const [hasPhotoSharingLink, setHasPhotoSharingLink] = useState(false);
+  const [expandedSharedPhoto, setExpandedSharedPhoto] = useState<string | null>(null);
 
   // Resolve bucket paths whenever the photo preview card is open
   React.useEffect(() => {
@@ -148,8 +166,117 @@ export default function CalendarTaskMainScreen() {
 
   // Derive Mochi's mood from live stats so the card stays in sync
   const mochiMood = useMemo(() => getMochiMood(petStats), [petStats]);
-  // Standalone adult accounts have no linked child profiles
-  const hasConnectedChildren = connectedChildren.length > 0;
+  React.useEffect(() => {
+    let active = true;
+    let loadSequence = 0;
+    let unsubscribe = () => {};
+    let notificationUserId: string | null = null;
+    if (currentRole !== 'adult') {
+      setSharedProgressPhotos([]);
+      setSharedPhotosError('');
+      setHasPhotoSharingLink(false);
+      setSharedPhotosLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    const loadSharedPhotos = async () => {
+      const requestId = ++loadSequence;
+      setSharedPhotosLoading(true);
+      setSharedPhotosError('');
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError || !authData.user) {
+          throw new Error(authError?.message ?? 'Sign in to view shared progress.');
+        }
+        const [photos, familyLinks] = await Promise.all([
+          listSharedProgressPhotos(),
+          listFamilyLinks(),
+        ]);
+        const resolved = await Promise.all(
+          photos.map(async (photo) => {
+            const { url, error } = await getMoodiPhotoUrl(photo.storage_path);
+            if (error) {
+              console.warn('[MoodiSharing] shared photo URL resolution failed', {
+                errorType: 'SignedUrlError',
+              });
+            }
+            return { ...photo, signedUrl: url };
+          })
+        );
+        const { data: currentAuthData } = await supabase.auth.getUser();
+        if (
+          !active ||
+          requestId !== loadSequence ||
+          currentAuthData.user?.id !== authData.user.id
+        ) {
+          return;
+        }
+        setHasPhotoSharingLink(
+          familyLinks.some(
+            (link) => link.parent_id === authData.user.id && link.share_progress
+          )
+        );
+        if (active) setSharedProgressPhotos(resolved);
+        if (notificationUserId !== authData.user.id) {
+          unsubscribe();
+          notificationUserId = authData.user.id;
+          unsubscribe = subscribeToNotifications(authData.user.id, () => {
+            void loadSharedPhotos();
+          });
+        }
+      } catch (error) {
+        if (active && requestId === loadSequence) {
+          setSharedPhotosError(
+            error instanceof Error
+              ? error.message
+              : 'Shared progress could not be loaded.'
+          );
+        }
+      } finally {
+        if (active && requestId === loadSequence) setSharedPhotosLoading(false);
+      }
+    };
+
+    const {
+      data: { subscription: authSubscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      loadSequence += 1;
+      setSharedProgressPhotos([]);
+      setSharedPhotosError('');
+      setHasPhotoSharingLink(false);
+      setSharedPhotosLoading(false);
+      unsubscribe();
+      notificationUserId = null;
+      if (session?.user) setTimeout(() => void loadSharedPhotos(), 0);
+    });
+    void loadSharedPhotos();
+    return () => {
+      active = false;
+      unsubscribe();
+      authSubscription.unsubscribe();
+    };
+  }, [currentRole]);
+
+  const acknowledgeSharedPhoto = async (photoId: string) => {
+    try {
+      await acknowledgeProgressPhoto(photoId);
+      setSharedProgressPhotos((current) =>
+        current.map((photo) =>
+          photo.id === photoId
+            ? { ...photo, acknowledged_by_me: true }
+            : photo
+        )
+      );
+    } catch (error) {
+      setSharedPhotosError(
+        error instanceof Error
+          ? error.message
+          : 'The acknowledgment could not be sent.'
+      );
+    }
+  };
   // Guard against forced browsing when a session is explicitly signed out
   React.useEffect(() => {
     let active = true;
@@ -363,7 +490,7 @@ export default function CalendarTaskMainScreen() {
                 {currentRole === 'child' ? 'Explorer Mission Board' : 'Adult Planner & Review'}
               </Text>
             </View>
-
+            <NotificationBell />
           </View>
 
           {/* Mochi Pet Status Card & Quick Treat Feeding Action */}
@@ -469,6 +596,74 @@ export default function CalendarTaskMainScreen() {
                   <Text style={styles.approveBtnText}>Approve & Give Treats</Text>
                 </Pressable>
               </View>
+            </MoodiCard>
+          ) : null}
+
+          {currentRole === 'adult' &&
+          (hasConnectedChildren || hasPhotoSharingLink) ? (
+            <MoodiCard variant="hero" style={styles.reviewAlertCard}>
+              <Text style={styles.reviewAlertBadge}>SHARED CLEANING PROGRESS</Text>
+              <Text style={styles.reviewAlertSub}>
+                Only photos shared by a linked account appear here.
+              </Text>
+              {sharedPhotosLoading ? (
+                <ActivityIndicator
+                  color={MOODI_THEME.colors.gold}
+                  style={styles.sharedPhotosLoader}
+                />
+              ) : null}
+              {sharedPhotosError ? (
+                <Text accessibilityRole="alert" style={styles.sharedPhotosError}>
+                  {sharedPhotosError}
+                </Text>
+              ) : null}
+              {!sharedPhotosLoading &&
+              !sharedPhotosError &&
+              sharedProgressPhotos.length === 0 ? (
+                <Text style={styles.deniedAlertSub}>
+                  No shared progress photos yet.
+                </Text>
+              ) : null}
+              {sharedProgressPhotos.map((photo) => (
+                <View key={photo.id} style={styles.sharedPhotoCard}>
+                  {photo.signedUrl ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Enlarge ${photo.milestone}% ${photo.task_title} photo`}
+                      onPress={() => setExpandedSharedPhoto(photo.signedUrl)}
+                    >
+                      <Image
+                        source={{ uri: photo.signedUrl }}
+                        style={styles.sharedPhotoImage}
+                        resizeMode="cover"
+                      />
+                    </Pressable>
+                  ) : (
+                    <View style={styles.sharedPhotoUnavailable}>
+                      <Text style={styles.photoPreviewLabel}>
+                        Photo unavailable
+                      </Text>
+                    </View>
+                  )}
+                  <Text style={styles.reviewAlertTitle}>
+                    {photo.task_title} · {photo.milestone}%
+                  </Text>
+                  <Text style={styles.reviewAlertSub}>
+                    {new Date(photo.created_at).toLocaleString()}
+                  </Text>
+                  {photo.acknowledged_by_me ? (
+                    <Text style={styles.acknowledgedText}>I See You sent</Text>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void acknowledgeSharedPhoto(photo.id)}
+                      style={styles.acknowledgeButton}
+                    >
+                      <Text style={styles.acknowledgeButtonText}>I See You</Text>
+                    </Pressable>
+                  )}
+                </View>
+              ))}
             </MoodiCard>
           ) : null}
 
@@ -623,6 +818,28 @@ export default function CalendarTaskMainScreen() {
             visibleTasks.map(renderTaskCard)
           )}
         </ScrollView>
+
+        <Modal
+          visible={Boolean(expandedSharedPhoto)}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setExpandedSharedPhoto(null)}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close enlarged shared photo"
+            onPress={() => setExpandedSharedPhoto(null)}
+            style={styles.sharedPhotoModal}
+          >
+            {expandedSharedPhoto ? (
+              <Image
+                source={{ uri: expandedSharedPhoto }}
+                style={styles.sharedPhotoExpanded}
+                resizeMode="contain"
+              />
+            ) : null}
+          </Pressable>
+        </Modal>
 
         {/* Reusable Bottom Navigation Bar */}
         <BottomNav activeTab="home" />
@@ -874,6 +1091,54 @@ const styles = StyleSheet.create({
     fontSize: MOODI_THEME.typography.caption,
     marginTop: 2,
   },
+  sharedPhotosLoader: { marginVertical: 14 },
+  sharedPhotosError: { color: '#FFC2C2', fontSize: 13 },
+  sharedPhotoCard: {
+    gap: 7,
+    padding: 10,
+    borderRadius: MOODI_THEME.radius.cardCompact,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+  },
+  sharedPhotoImage: {
+    width: '100%',
+    height: 190,
+    borderRadius: MOODI_THEME.radius.cardCompact,
+    backgroundColor: MOODI_THEME.colors.surfaceDark,
+  },
+  sharedPhotoUnavailable: {
+    height: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: MOODI_THEME.radius.cardCompact,
+    backgroundColor: MOODI_THEME.colors.surfaceDark,
+  },
+  acknowledgeButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: MOODI_THEME.radius.buttonCompact,
+    backgroundColor: MOODI_THEME.colors.navActivePill,
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.gold,
+  },
+  acknowledgeButtonText: {
+    color: MOODI_THEME.colors.textPrimary,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  acknowledgedText: {
+    color: MOODI_THEME.colors.gold,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  sharedPhotoModal: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 18,
+    backgroundColor: 'rgba(10,4,22,0.94)',
+  },
+  sharedPhotoExpanded: { width: '100%', height: '85%' },
   viewPhotoBtn: {
     backgroundColor: MOODI_THEME.colors.ghostBg,
     paddingVertical: 7,
