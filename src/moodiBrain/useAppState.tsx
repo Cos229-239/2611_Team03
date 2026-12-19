@@ -1,4 +1,4 @@
-﻿import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { fetchRemotePetState, fetchRemoteTasks, upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -52,12 +52,13 @@ const EFFORT_TO_TREATS: Record<TaskEffort, number> = {
 };
 
 // Happiness gained per treat fed to Mochi
-const HAPPINESS_PER_TREAT = 4;
-const MEAL_TREAT_COST = 3;
+const HAPPINESS_PER_TREAT = 2;
+const MEAL_TREAT_COST = 1;
 const SNACK_TREAT_COST = 1;
 const MAX_DAILY_LOW_EFFORT_REWARDS = 3;
 const FULLNESS_CAP = 90;
-const HEALTH_DECAY_PER_HOUR = 4;
+const HEALTH_DECAY_PER_HOUR = 6;
+const ENERGY_REGEN_PER_HOUR = 5;
 
 // Scales earned treats based on whether the task was completed on time
 const calculateEarnedTreats = (task: Task, allTasks: Task[]): number => {
@@ -694,6 +695,12 @@ export const useAppState = create<AppState>()(
       if (state.petSync.treatsBalance < treatsToFeed || treatsToFeed <= 0) {
         return state;
       }
+      if (
+        feedType === 'PET_FED_SNACKS' &&
+        (state.petStats.energy >= FULLNESS_CAP || state.petStats.happiness >= FULLNESS_CAP)
+      ) {
+        return state;
+      }
       fed = true;
 
       const baseStats = applyEvent(state.petStats, { type: feedType });
@@ -955,11 +962,16 @@ export const useAppState = create<AppState>()(
       }
 
       if (remotePet) {
+        const lastUpdatedMs = remotePet.updated_at ? Date.parse(remotePet.updated_at) : NaN;
+        const hoursElapsed = Number.isNaN(lastUpdatedMs)
+          ? 0
+          : Math.max(0, Math.floor((Date.now() - lastUpdatedMs) / (1000 * 60 * 60)));
+
         next.petStats = {
           ...state.petStats,
-          health: remotePet.health,
+          health: Math.max(20, remotePet.health - hoursElapsed * HEALTH_DECAY_PER_HOUR),
           happiness: remotePet.happiness,
-          energy: remotePet.energy,
+          energy: Math.min(100, remotePet.energy + hoursElapsed * ENERGY_REGEN_PER_HOUR),
           bond: state.petStats.bond ?? STARTING_STATS.bond,
         };
         next.petSync = {

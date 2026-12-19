@@ -147,6 +147,10 @@ export default function NotificationBell({
     }
   };
 
+  const clearAll = () => {
+    setNotifications([]);
+  };
+
   const markAllRead = async () => {
     try {
       await markAllNotificationsRead();
@@ -231,10 +235,19 @@ export default function NotificationBell({
               </Pressable>
             </View>
 
-            {unreadCount > 0 ? (
-              <Pressable onPress={() => void markAllRead()} style={styles.markAllButton}>
-                <Text style={styles.markAllText}>Mark all as read</Text>
-              </Pressable>
+            {notifications.length > 0 ? (
+              <View style={styles.actionsRow}>
+                {unreadCount > 0 ? (
+                  <Pressable onPress={() => void markAllRead()} style={styles.markAllButton}>
+                    <Text style={styles.markAllText}>Mark all as read</Text>
+                  </Pressable>
+                ) : (
+                  <View />
+                )}
+                <Pressable onPress={clearAll} style={styles.markAllButton}>
+                  <Text style={styles.clearAllText}>Clear all</Text>
+                </Pressable>
+              </View>
             ) : null}
 
             {loading ? (
@@ -344,7 +357,9 @@ const styles = StyleSheet.create({
   subtitle: { color: '#D9C5F1', fontSize: 12, marginTop: 3 },
   closeButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   markAllButton: { alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
+  actionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   markAllText: { color: MOODI_THEME.colors.gold, fontSize: 12, fontWeight: '700' },
+  clearAllText: { color: '#D9C5F1', fontSize: 12, fontWeight: '700' },
   loader: { marginVertical: 18 },
   error: { color: '#FFC2C2', paddingVertical: 10 },
   list: { gap: 8, paddingBottom: 6 },
