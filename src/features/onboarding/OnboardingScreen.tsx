@@ -109,7 +109,7 @@ export default function OnboardingScreen() {
   const skip = async () => {
     await markIntroSeen();
     await markTutorialSeen(); // skipping the intro skips the spotlight tutorial too
-    router.replace('/');
+    router.replace({ pathname: '/', params: { tutorial: '1' } });
   };
 
   const dots = (

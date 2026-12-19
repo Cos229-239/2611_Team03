@@ -32,15 +32,17 @@ export default function Index() {
             label="Create Account"
             onPress={() => router.replace('/MoodiWelcome/AccountCreation')} 
           />
-          {/* ===================================================================== */}
-          {/* START TEMP LOGIN LINK — SAFE TO DELETE ENTIRE BLOCK                   */}
-          {/* Just threw this on here so we could log in without creating accounts  */}
-          {/* until Elias can get to it when he gets home.                          */}
-          {/* ===================================================================== */}
-          <Pressable onPress={() => router.replace('/MoodiLogin' as any)}>
-            <Text style={styles.tempLoginLink}>Already have an account? Log in</Text>
-          </Pressable>
-          {/* END TEMP LOGIN LINK ================================================= */}
+          <Button
+            theme="primary"
+            label="Login"
+            onPress={() => router.replace('/MoodiLogin')} 
+          />
+          <Button
+            theme="primary"
+            label="Use Passkey"
+            onPress={() => router.replace('/(tabs)/PetOasis')} 
+          />
+          
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
       </ScrollView>

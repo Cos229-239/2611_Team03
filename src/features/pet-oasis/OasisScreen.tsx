@@ -24,6 +24,7 @@ import { useSpotlight } from '../../shared/tutorial/SpotlightProvider';
 import { OASIS_TUTORIAL } from '../../shared/tutorial/tutorialSteps';
 import { hasSeenIntro, hasSeenTutorial, markTutorialSeen } from '../../shared/lib/onboarding';
 import BottomNav from '../../components/BottomNav';
+import { fetchPetState, savePetState } from '@/lib/petState';
 
 const BACKDROP = require('../../../assets/images/pet-oasis/pet-oasis-backdrop.png');
 

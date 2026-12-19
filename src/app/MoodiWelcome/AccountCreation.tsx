@@ -1,4 +1,4 @@
-import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -106,6 +106,15 @@ export default function AccountCreation() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
+        <View style={styles.topRow}>
+          <Pressable
+            style={styles.backButton}
+            hitSlop={12}
+            onPress={() => router.replace('/MoodiWelcome')}
+            >
+              <Text style={styles.backButtonText}>Back</Text>
+            </Pressable>
+        </View>
         <Text style={styles.subtitle}>✧Moodi✧</Text>
         <View style={styles.divider} />
         <Text style={styles.title}>Create Your Account</Text>
@@ -234,4 +243,28 @@ const styles = StyleSheet.create({
     backgroundColor: '#6A0DAD',
     marginBottom: Platform.select({ web: 0, default: 20 }),
   },
+  topRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+    paddingTop: 12,
+    paddingHorizontal: 8,
+    marginBottom: 4,
+  },
+  backButton: {
+    backgroundColor: '#6A0DAD',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFD700',
+    minHeight: 40,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '600',
+  }
 });

@@ -1,4 +1,4 @@
-import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { router } from 'expo-router';
@@ -56,6 +56,40 @@ export default function Login() {
     router.replace('/(tabs)/PetOasis')
   }
 
+  const handleForgotPassword = async () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const trimmedEmail = email.trimEnd();
+
+    if(!trimmedEmail || !emailRegex.test(trimmedEmail)){
+      const msg = 'Enter a valid email adress in the email box first, then forgot password.';
+      if(Platform.OS === 'web'){
+        alert(msg);
+      }else{
+        Alert.alert('Enter your email', msg);
+      }
+      return;
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
+
+    if(error){
+      if(Platform.OS === 'web'){
+        alert(error.message)
+      }else{
+        Alert.alert('Reset Failed', error.message)
+      }
+      return;
+    }
+
+    const successMsg = 'Password reset instructions have been sent to ${trimmedEmail}.';
+    if(Platform.OS === 'web'){
+      alert(successMsg);
+    }else{
+      Alert.alert('Check your Email', successMsg);
+    }
+
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <Image
@@ -67,6 +101,15 @@ export default function Login() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
+      <View style={styles.topRow}>
+        <Pressable
+          style={styles.backButton}
+          hitSlop={12}
+          onPress={() => router.replace('/MoodiWelcome')}
+        >
+          <Text style={styles.backButtonText}>Back</Text>
+        </Pressable>
+      </View>
         <Text style={styles.subtitle}>✧Moodi✧</Text>
         <View style={styles.divider} />
         <Text style={styles.title}>Login to Your Account</Text>
@@ -89,6 +132,13 @@ export default function Login() {
             onChangeText={setPassword}
             secureTextEntry
           />
+          <Pressable
+            style={styles.forgotButton}
+            hitSlop={10}
+            onPress={handleForgotPassword}
+          >
+            <Text style={styles.forgotText}>Forgot Password?</Text>
+          </Pressable>
         </View>
       </View>
         <View style={styles.footerContainer}>
@@ -189,4 +239,41 @@ const styles = StyleSheet.create({
     backgroundColor: '#6A0DAD',
     marginBottom: Platform.select({ web: 0, default: 20 }),
   },
+  forgotButton: {
+    alignSelf: 'flex-end',
+    marginTop: -6,
+    marginBottom: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  forgotText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  topRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+    paddingTop: 12,
+    paddingHorizontal: 8,
+    marginBottom: 4,
+  },
+  backButton: {
+    backgroundColor: '#6A0DAD',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFD700',
+    minHeight: 40,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '600',
+  }
 });
