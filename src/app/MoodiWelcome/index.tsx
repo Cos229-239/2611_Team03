@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { Image, Platform, Pressable, StyleSheet, Text, View, } from 'react-native';
+﻿import { router } from 'expo-router';
+import { Image, Platform, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
