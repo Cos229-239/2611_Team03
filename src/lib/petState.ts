@@ -6,6 +6,9 @@ export type PetStateRow = {
   health: number;
   happiness: number;
   energy: number;
+  bond: number;
+  food: number;
+  snack: number;
   treats_balance: number;
   streak_days: number;
   is_streak_active: boolean;
@@ -20,7 +23,7 @@ export async function fetchPetState(): Promise<PetStateRow | null> {
   const { data, error } = await supabase
     .from('pet_state')
     .select(
-      'user_id, health, happiness, energy, treats_balance, streak_days, is_streak_active, updated_at',
+      'user_id, health, happiness, energy, bond, food, snack, treats_balance, streak_days, is_streak_active, updated_at',
     )
     .eq('user_id', userId)
     .maybeSingle();
