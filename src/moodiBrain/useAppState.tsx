@@ -587,6 +587,23 @@ export const useAppState = create<AppState>()(
       (task) => task.id === taskId
     );
     if (updated && previous?.progress !== updated.progress) {
+      void (async () => {
+        const { data, error } = await supabase.auth.getUser();
+        if (error || !data.user) return;
+        const { error: syncError } = await upsertRemoteTask({
+          id: updated.id,
+          owner_id: data.user.id,
+          title: updated.title,
+          effort: updated.effort,
+          treat_reward: updated.treatReward,
+          progress: updated.progress === 'planned' || updated.progress === 'planning' ? 'not_started' : (updated.progress as 'not_started' | 'in_progress' | 'pending-review' | 'completed'),
+          due_date: updated.targetDate,
+          requires_photo_review: updated.requiresReview,
+        });
+        if (syncError) throw syncError;
+      })().catch((error) => {
+        console.warn('[MoodiNotifications] task completion sync failed', error);
+      });
       void publishMoodiEvent({
         kind: 'task',
         title:
