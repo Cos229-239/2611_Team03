@@ -1,4 +1,4 @@
-﻿// src/features/pet-oasis/OasisScreen.tsx  (route: src/app/(tabs)/PetOasis/index.tsx)
+// src/features/pet-oasis/OasisScreen.tsx  (route: src/app/(tabs)/PetOasis/index.tsx)
 // Pet Oasis, built from the HUD mockup.
 // Two arrangements of the SAME pieces, chosen by window shape:
 //   portrait  (phones):           vitals / Mochi / mood / inventory, stacked
@@ -42,6 +42,7 @@ const MOCHI_PLACEHOLDER: Record<MochiMood, string> = {
 export default function OasisScreen() {
   const stats = useAppState((state) => state.petStats);
   const send = useAppState((state) => state.triggerPetEvent);
+  const feedPet = useAppState((state) => state.feedPet);
   const mood = getMochiMood(stats);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -105,13 +106,13 @@ export default function OasisScreen() {
       key: 'food',
       label: 'Food',
       icon: 'food',
-      onPress: () => recordOasisActivity({ type: 'PET_FED_FOOD' }, 'You fed Mochi.'),
+      onPress: () => feedPet(1, 'PET_FED_FOOD'),
     },
     {
       key: 'snack',
       label: 'Snack',
       icon: 'snack',
-      onPress: () => recordOasisActivity({ type: 'PET_FED_SNACKS' }, 'You gave Mochi a snack.'),
+      onPress: () => feedPet(1, 'PET_FED_SNACKS'),
     },
     { key: 'clean', label: 'Clean Mochi', icon: 'brush', disabled: true },
   ];

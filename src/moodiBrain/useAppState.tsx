@@ -1,4 +1,4 @@
-﻿import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import { fetchRemotePetState, fetchRemoteTasks, upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -769,6 +769,23 @@ export const useAppState = create<AppState>()(
         shareWithParents: true,
       }).catch((error) => {
         console.warn('[MoodiNotifications] pet-feed event failed', error);
+      });
+      const updated = useAppState.getState();
+      void supabase.auth.getUser().then(({ data }) => {
+        const userId = data.user?.id;
+        if (!userId) return;
+        return upsertRemotePetState({
+          user_id: userId,
+          health: updated.petStats.health,
+          happiness: updated.petStats.happiness,
+          energy: updated.petStats.energy,
+          bond: updated.petStats.bond,
+          treats_balance: updated.petSync.treatsBalance,
+          streak_days: updated.petSync.streakDays,
+          is_streak_active: updated.petSync.isStreakActive,
+        });
+      }).catch((error) => {
+        console.warn('[MoodiSync] feedPet upsert failed', error);
       });
     }
   },
