@@ -366,7 +366,7 @@ export default function SettingsScreen() {
           </MoodiCard>
 
           {/* Mode switcher: only available if original account is an adult account */}
-          {accountRole === 'adult' ? (
+          {accountRole === 'adult' && connectedChildren.length > 0 ? (
           <MoodiCard style={styles.card}>
             <Text style={styles.sectionTitle}>Active View Mode</Text>
             <Text style={styles.helperText}>
@@ -439,7 +439,7 @@ export default function SettingsScreen() {
             </Text>
 
             <Text style={styles.statsLine}>
-              Mochi Treats Available: {petSync.treatsBalance} • Current Streak: {petSync.streakDays}d
+              Mochi Treats Available: {petSync.treatsBalance} {"\u2022"} Current Streak: {petSync.streakDays}d
             </Text>
 
             <View style={styles.linkRow}>
@@ -471,7 +471,7 @@ export default function SettingsScreen() {
               style={styles.familyActionButton}
             >
               <Text style={styles.familyActionButtonText}>
-                {familyActionLoading ? 'Please wait…' : 'Create Parent Invite'}
+                {familyActionLoading ? 'Please waitâ€¦' : 'Create Parent Invite'}
               </Text>
             </Pressable>
             {familyInviteCode ? (
@@ -505,7 +505,7 @@ export default function SettingsScreen() {
                   <View style={styles.switchTextWrap}>
                     <Text style={styles.switchTitle}>Share progress photos</Text>
                     <Text style={styles.helperText}>
-                      Linked parent: {link.parent_id.slice(0, 8)}
+                      Linked parent: {link.parent_display_name || link.parent_id.slice(0, 8)}
                     </Text>
                   </View>
                   <Switch
@@ -552,7 +552,7 @@ export default function SettingsScreen() {
             <Text style={styles.switchTitle}>Connected Children</Text>
             {connectedChildren.map((child) => (
               <Text key={child.id} style={styles.statsLine}>
-                • {child.displayName} ({child.id})
+                {"\u2022"} {child.displayName}
               </Text>
             ))}
             <TextInput

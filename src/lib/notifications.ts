@@ -57,8 +57,9 @@ export interface SharedProgressPhoto extends ProgressPhotoRecord {
 export interface FamilyLink {
   parent_id: string;
   child_id: string;
-  connected_child_id: string;
+  connected_child_id: string | null;
   share_progress: boolean;
+  parent_display_name?: string | null;
 }
 
 const reminderStorageKey = (userId: string) => `moodi-reminders:${userId}`;
@@ -366,7 +367,27 @@ export async function listFamilyLinks(): Promise<FamilyLink[]> {
     .select('parent_id, child_id, connected_child_id, share_progress')
     .or(`parent_id.eq.${userId},child_id.eq.${userId}`);
   if (error) throw new Error(error.message);
-  return (data ?? []) as FamilyLink[];
+
+  const links = (data ?? []) as FamilyLink[];
+  const parentIds = [...new Set(links.map((l) => l.parent_id))];
+  if (parentIds.length === 0) return links;
+
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, display_name')
+    .in('id', parentIds);
+
+  const nameById = new Map<string, string>();
+  for (const profile of profiles ?? []) {
+    if (profile.id && profile.display_name) {
+      nameById.set(profile.id, profile.display_name);
+    }
+  }
+
+  return links.map((link) => ({
+    ...link,
+    parent_display_name: nameById.get(link.parent_id) ?? null,
+  }));
 }
 
 export async function setFamilyPhotoSharing(
