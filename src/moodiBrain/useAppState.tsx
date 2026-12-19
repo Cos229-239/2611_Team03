@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+﻿import { supabase } from '@/lib/supabase';
 import { fetchRemotePetState, fetchRemoteTasks, upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -88,7 +88,8 @@ const calculateEarnedTreats = (task: Task, allTasks: Task[]): number => {
     }
   }
 
-  return Math.max(1, Math.round(task.treatReward * multiplier));
+  const baseReward = task.effort >= 3 ? MEAL_TREAT_COST + SNACK_TREAT_COST : SNACK_TREAT_COST;
+  return Math.max(1, Math.round(baseReward * multiplier));
 };
 
 // Helper that formats today's local date as 'YYYY-MM-DD' for calendar matching
@@ -1006,7 +1007,7 @@ export const useAppState = create<AppState>()(
           health: Math.max(20, remotePet.health - hoursElapsed * HEALTH_DECAY_PER_HOUR),
           happiness: remotePet.happiness,
           energy: Math.min(100, remotePet.energy + hoursElapsed * ENERGY_REGEN_PER_HOUR),
-          bond: state.petStats.bond ?? STARTING_STATS.bond,
+          bond: typeof remotePet.bond === 'number' ? remotePet.bond : (state.petStats.bond ?? STARTING_STATS.bond),
         };
         next.petSync = {
           ...state.petSync,
@@ -1110,6 +1111,8 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
 
 
 

@@ -50,6 +50,7 @@ export async function upsertRemotePetState(state: {
   health: number;
   happiness: number;
   energy: number;
+  bond: number;
   treats_balance: number;
   streak_days: number;
   is_streak_active: boolean;
@@ -60,3 +61,4 @@ export async function upsertRemotePetState(state: {
 
   return { error };
 }
+
