@@ -1,4 +1,4 @@
-// src/features/pet-oasis/OasisScreen.tsx  (route: src/app/(tabs)/PetOasis/index.tsx)
+﻿// src/features/pet-oasis/OasisScreen.tsx  (route: src/app/(tabs)/PetOasis/index.tsx)
 // Pet Oasis, built from the HUD mockup.
 // Two arrangements of the SAME pieces, chosen by window shape:
 //   portrait  (phones):           vitals / Mochi / mood / inventory, stacked
@@ -26,16 +26,17 @@ import { hasSeenIntro, hasSeenTutorial, markTutorialSeen } from '../../shared/li
 import BottomNav from '../../components/BottomNav';
 import { publishMoodiEvent } from '@/lib/notifications';
 import { useAppState } from '@/moodiBrain/useAppState';
+import { fetchPetState, savePetState } from '@/lib/petState';
 
 const BACKDROP = require('../../../assets/images/pet-oasis/pet-oasis-backdrop.png');
 
 // Text faces until the Mochi art per mood exists.
 const MOCHI_PLACEHOLDER: Record<MochiMood, string> = {
-  happy: '(^ ‿ ^)', // require('../../assets/images/mochi/mochi-happy-1.png'),
-  idle: '(• ‿ •)', // require('../../assets/images/mochi/mochi-idle-1.png'),
-  sad: '(• ︵ •)', // require('../../assets/images/mochi/mochi-sad-1.png'),
-  sleeping: '(- ‿ -) zZ', // require('../../assets/images/mochi/mochi-sleeping-1.png'),
-  sick: '(• x •)', // require('../../assets/images/mochi/mochi-sick-1.png'),
+  happy: '(^ â€¿ ^)', // require('../../assets/images/mochi/mochi-happy-1.png'),
+  idle: '(â€¢ â€¿ â€¢)', // require('../../assets/images/mochi/mochi-idle-1.png'),
+  sad: '(â€¢ ï¸µ â€¢)', // require('../../assets/images/mochi/mochi-sad-1.png'),
+  sleeping: '(- â€¿ -) zZ', // require('../../assets/images/mochi/mochi-sleeping-1.png'),
+  sick: '(â€¢ x â€¢)', // require('../../assets/images/mochi/mochi-sick-1.png'),
 };
 
 export default function OasisScreen() {
@@ -71,8 +72,8 @@ export default function OasisScreen() {
   const landscape = mounted && width > height && width >= LANDSCAPE_MIN_WIDTH && height >= LANDSCAPE_MIN_HEIGHT;
 
   // First-time order is enforced HERE, so it doesn't matter which path led to the Oasis:
-  //   intro not seen yet       → go to the intro (/onboarding) first
-  //   intro seen, tutorial not → run the spotlight tutorial (also runs when asked with ?tutorial=1)
+  //   intro not seen yet       â†’ go to the intro (/onboarding) first
+  //   intro seen, tutorial not â†’ run the spotlight tutorial (also runs when asked with ?tutorial=1)
   // Finishing OR skipping the tutorial marks it seen. The short delay lets the HUD lay out first; the
   // spotlight keeps re-measuring after that, so late layout changes are fine.
   useEffect(() => {
@@ -281,3 +282,4 @@ const styles = StyleSheet.create({
   sideSlot: { width: 300, alignItems: 'center' },
   bondSlotWide: { width: 300 }, // no alignItems center here, or the bar shrinks to zero width
 });
+
