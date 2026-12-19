@@ -1,33 +1,23 @@
-﻿// Root navigation stack configuring app screens and slide-up Add Task modal
+﻿import { useEffect, useRef } from 'react';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { useAuth } from '@/lib/useAuth';
+import { useAppState } from '../moodiBrain/useAppState';
 
 export default function RootLayout() {
-  return (
-    <>
-      {/* Keep status bar icons light against the dark purple theme */}
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: '#120726' },
-        }}
-      >
-        {/* App Entry Screen */}
-        <Stack.Screen name="index" />
+  const { user } = useAuth();
+  const hydrateFromSupabase = useAppState((state) => state.hydrateFromSupabase);
+  const lastHydratedUserId = useRef<string | null>(null);
 
-        {/* CAlendar & Task Dashboard */}
-        <Stack.Screen name="calendar-view" />
+  useEffect(() => {
+    if (!user?.id) {
+      lastHydratedUserId.current = null;
+      return;
+    }
+    if (lastHydratedUserId.current === user.id) return;
 
-        {/* screen for creating a Child Mission or Parent Task */}
-        <Stack.Screen
-          name="add-task"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom',
-          }}
-        />
-      </Stack>
-    </>
-  );
+    lastHydratedUserId.current = user.id;
+    void hydrateFromSupabase(user.id);
+  }, [user?.id, hydrateFromSupabase]);
+
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

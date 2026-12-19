@@ -8,7 +8,10 @@
     "scheme": "moodi",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "This app uses Face ID for authentication."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -34,7 +37,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-image"
+      "expo-image",
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -11,7 +11,7 @@ export default function Button({ label, theme, onPress }: Props) {
     return (
       <View style={styles.buttonContainer}>
         <Pressable style={[styles.button, styles.primaryButton]} onPress={onPress}>
-          <Text style={[styles.buttonLabel, { color: '#fff' }]}>{label}</Text>
+          <Text style={[styles.buttonLabel, { color: '#fff' }]}>{label}</Text> 
         </Pressable>
       </View>
     );
@@ -19,7 +19,7 @@ export default function Button({ label, theme, onPress }: Props) {
 
   return (
     <View style={styles.buttonContainer}>
-      <Pressable style={styles.button} onPress={onPress}>
+      <Pressable style={styles.button} onPress={onPress}> 
         <Text style={styles.buttonLabel}>{label}</Text>
       </Pressable>
     </View>
@@ -29,8 +29,8 @@ export default function Button({ label, theme, onPress }: Props) {
 const styles = StyleSheet.create({
   buttonContainer: {
     width: 320,
-    height: 80,
-    alignItems: 'center',
+    height: 80,                                   // this block of code is used to style the button component such as setting
+    alignItems: 'center',                        // its width, height, colr, and how its aligned on the screen, and what text it displays
     justifyContent: 'center',
   },
   button: {
@@ -41,6 +41,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 8,
+    borderWidth: 2,
+    borderColor: '#FFD700',
   },
   primaryButton: {
     backgroundColor: '#6A0DAD',
