@@ -1,52 +1,112 @@
-import { router } from 'expo-router';
-import { Image, Platform, StyleSheet, Text, View, } from 'react-native';
+import { Image, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { router } from 'expo-router';
+import { useAppState } from '@/moodiBrain/useAppState';
+import { supabase } from '@/lib/supabase';
 
-import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
-import ImageViewer from '@/components/image-viewer'; // this lin allows the app to use the image viewer component created in the image-viewer file that makes the images work
+import Button from '@/components/button';
+import ImageViewer from '@/components/image-viewer';
 
-const PlaceholderImage = require('@/assets/images/mascot-hello.png');
+const PlaceholderImage = require('@/assets/images/mascot-login.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
-export default function Index() {
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const updateUserProfile = useAppState((state) => state.updateUserProfile);
+
+  const handleLogin = async () => {
+    if(!email || !password){
+      if(Platform.OS === 'web') {
+        alert('Please fill in both email and password fields.');        //If user doesnt type both the password and email in the input fields and tries to
+      }else {                                                           // create an account, it will display an alert message telling the user to fill in both fields
+        Alert.alert('Missing Information', 'Please fill in both email and password fields.');
+      }
+      return;
+    }
+
+    const{ data, error} = await supabase.auth.signInWithPassword({ email: email, password})
+
+    if(error){
+      if (Platform.OS === 'web'){
+        alert(error.message)
+      } else{
+        Alert.alert('Login Failed', error.message)
+      }
+      return
+    }
+
+    let savedDisplayName = ''
+    if(data.user){
+      const{ data: profileData } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', data.user.id)
+        .single();
+      
+        if(profileData?.display_name){
+          savedDisplayName = profileData.display_name;
+        }
+    }
+
+    updateUserProfile({ displayName: savedDisplayName || email.split('@')[0], userEmail: email})
+
+    router.replace('/(tabs)/PetOasis')
+  }
+
   return (
-    <SafeAreaView style={styles.container}>{/* This block creates a SafeAreaView too keep the content of the screen within a safe boundary keeping it from overlapping with other elements like the satus bar or the notch on some devices, it also display the differnt elements such as text and images on the screen an the order of how they appear on screen is based on how there ordered inside the SafeAreaView*/}
+    <SafeAreaView style={styles.container}>
       <Image
         source={BackgroundImage}
         style={styles.backgroundImage}
         resizeMode="cover"
-      /> 
-      <View style={styles.contentWrapper}>
-        <Text style={styles.title}>Welcome to Moodi</Text>
-        <View style={styles.imageContainer}>
-          <ImageViewer imgSource={PlaceholderImage} />
+      />
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
+        <Text style={styles.subtitle}>✧Moodi✧</Text>
+        <View style={styles.divider} />
+        <Text style={styles.title}>Login to Your Account</Text>
+
+      <View style={styles.cardContainer}>
+        <View style={styles.imageContainer}> 
+          <ImageViewer imgSource={PlaceholderImage} />  
         </View>
+        <View style={styles.formContainer}>
+          <TextInput
+            style={styles.input}
+            placeholder="Email"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+        </View>
+      </View>
         <View style={styles.footerContainer}>
           <Button
             theme="primary"
             label="Login"
-            onPress={() => router.replace('/MoodiLogin/Login')} 
+            onPress={handleLogin} 
           />
-          <Button
-            theme="primary"
-            label="Use Passkey"
-            onPress={() => router.replace('/(tabs)/PetOasis')} 
-          />
-          <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({   //These blocks of code style the differnt elements of the screen such as how they are aligned, there color, as well as fonst size and font style
-  background: {
+const styles = StyleSheet.create({
+  container: {
     flex: 1,
     backgroundColor: '#24003D',
-  },
-  container: {
-    flex: 1,                
-    
   },
   backgroundImage: {
     position: 'absolute',
@@ -58,36 +118,75 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     height: '100%',
     backgroundColor: '#24003D',
   },
-  contentWrapper: {
-    flex: Platform.select({ web: undefined, default: 1 }),
+  headerContainer: {
+    width: '100%',
+    paddingTop: 20,       // Adds breathing room below the top status bar
+    paddingHorizontal: 24,
+    alignItems: 'center', 
+  },
+  title: {               //styles the title text on the screen
+    color: '#fff',     
+    fontSize: Platform.select({ web: 48, default: 32 }),         // Increase or decrease this number to adjust text size
+    fontWeight: 'bold',
+  },
+  subtitle: {                  //styles the subtitle text on the screen
+    color: '#D58BF3',
+    fontSize: 30,
+    fontWeight: 'bold',
+    marginTop: Platform.select({ web: 16, default: 0 }),   // Adds breathing room below the subtitle text
+  },
+  scrollView: {
+    width: '100%',
+    flex: 1,
+  },
+  contentWrapper: {         //wraps all elemnts on the screen and styles them to be centered and aligned properly
+    flexGrow: 1,
     width: '100%',
     maxWidth: Platform.select({ web: 700, default: 450 }),
-    justifyContent: 'space-between',
-    alignItems: 'center',
     alignSelf: 'center',
-    gap: Platform.select({ web:45, default: 0 }),
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Platform.select({ web:32, default: 0 }),
+    paddingBottom: 24,
   },
-  imageContainer: {
-    flex: Platform.select({ web: undefined, default: 1 }),
-    paddingTop: Platform.select({ web: 96, default: 25 }),
-    transform: Platform.select({ web: [], default: [{ scale: .85}] }),
+  imageContainer: {      //styles the image container to be centered and aligned properly
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+    transform: Platform.select({ web: [], default: [{ scale: .80}] }),
+
   },
-  footerContainer: {
+  formContainer: {        //styles the form container to be centered and aligned properly
+    width: '100%',
+    paddingHorizontal: 2,
+    alignItems: 'center',
+  },
+  input: {                  //styles the input fields to be centered and aligned properly
+    backgroundColor: '#fff',
+    borderColor: '#ccc',
+    borderWidth: 1,
+    borderRadius: 999,
+    padding: 12,
+    marginBottom: 16,
+    width: '100%',
+  },
+  footerContainer: {         //styles the footer container to be centered and aligned properly
     flex: Platform.select({ web: undefined, default: 1 / 3 }),
     alignItems: 'center',
   },
-  title: {
-    color: '#fff',
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginTop: 10,
+  cardContainer: {      //styles the card container to be centered and aligned properly
+    backgroundColor: '#5F2185',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    width: '75%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  subtitle: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-    fontStyle: 'italic',
-    marginBottom: 16,
+  divider: {            //styles the divider to be centered and aligned properly
+    width: '50%',
+    height: 2,
+    backgroundColor: '#6A0DAD',
+    marginBottom: Platform.select({ web: 0, default: 20 }),
   },
 });
-
