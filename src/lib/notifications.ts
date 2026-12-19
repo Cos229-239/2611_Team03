@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase';
@@ -195,8 +195,10 @@ export function subscribeToNotifications(
   userId: string,
   onChange: () => void
 ): () => void {
+  // fresh channel name stops supabase from reusing a subscribed one on remount
+  const channelName = `moodi-notifications-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const channel = supabase
-    .channel(`moodi-notifications-${userId}`)
+    .channel(channelName)
     .on(
       'postgres_changes',
       {
@@ -210,6 +212,7 @@ export function subscribeToNotifications(
     .subscribe();
 
   return () => {
+    // drop listener when screen closes
     void supabase.removeChannel(channel);
   };
 }
@@ -441,7 +444,7 @@ export async function syncLocalTaskReminders(
         const id = await Notifications.scheduleNotificationAsync({
           content: {
             title: 'A gentle Moodi reminder',
-            body: `When you’re ready, ${task.title} is coming up.`,
+            body: `When youâ€™re ready, ${task.title} is coming up.`,
             data: { taskId: task.id },
           },
           trigger: {
@@ -490,3 +493,4 @@ function parseTaskTime(targetTime?: string): string {
   if (meridiem === 'AM' && hours === 12) hours = 0;
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`;
 }
+
