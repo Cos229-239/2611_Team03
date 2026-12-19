@@ -65,3 +65,23 @@ export function onAuthStateChange(
     subscription.unsubscribe();
   };
 }
+
+export async function requestPasswordReset(
+  email: string,
+  redirectTo?: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    email.trim(),
+    redirectTo ? { redirectTo } : undefined,
+  );
+  return { error: error?.message ?? null };
+}
+
+export async function updatePassword(
+  newPassword: string,
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+  return { error: error?.message ?? null };
+}

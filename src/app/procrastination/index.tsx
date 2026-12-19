@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -24,6 +24,8 @@ import {
   useAppState,
 } from '../../moodiBrain/useAppState';
 import { compressPhotoUri } from '../../moodiBrain/compressPhoto';
+// Pulled in Deijon's snack sprite so the reward icons stay uniform across our screens
+const SNACK_ITEM_IMG = require('../../../assets/images/pet-oasis/hud/snack-item.png');
 
 const defaultTask = 'Clean My Desk';
 const defaultCategory = 'Home / Cleaning';
@@ -686,7 +688,10 @@ function ProcrastinationContent({
                   </View>
 
                   <View style={styles.snackBox}>
-                    <Text style={styles.snackEmoji}>🫐🍓</Text>
+                    {/* Hey Sheree, I swapped the berry emojis for Deijon's snack sprite so all our screens stay uniform.
+                        If it looks good on your end, just remove this comment and your old line below! */}
+                    {/* <Text style={styles.snackEmoji}>🫐🍓</Text> */}
+                    <Image source={SNACK_ITEM_IMG} style={{ width: 28, height: 28, marginBottom: 4 }} resizeMode="contain" />
                     <Text style={styles.snackLabel}>Next Snack</Text>
                     <Text style={styles.snackName}>Berry Bites</Text>
                   </View>
@@ -1498,3 +1503,4 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
+

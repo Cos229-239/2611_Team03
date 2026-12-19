@@ -1,4 +1,5 @@
-﻿// Account and family profile settings screen wired to MOODI_THEME and BottomNav
+import { supabase } from '../../lib/supabase';
+// Account and family profile settings screen wired to MOODI_THEME and BottomNav
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
@@ -30,6 +31,8 @@ export default function SettingsScreen() {
     connectedChildren,
     addConnectedChild,
     fetchConnectedChildren,
+    clearConnectedChildren,
+    clearTasks,
     petSync,
     userProfile,
     updateUserProfile,
@@ -58,8 +61,42 @@ export default function SettingsScreen() {
     setNewChildName('');
   };
 
-  const handleSaveProfile = () => {
-    updateUserProfile({ displayName, userEmail: email });
+  const handleSaveProfile = async () => {
+    const trimmedName = displayName.trim();
+    if (!trimmedName) {
+      const msg = 'Display name cannot be empty.';
+      setSavedNotice(msg);
+      if (Platform.OS !== 'web') Alert.alert('Invalid Name', msg);
+      return;
+    }
+
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const userId = authData.user?.id;
+    if (authError || !userId) {
+      const msg = authError?.message ?? 'You must be signed in to update your profile.';
+      setSavedNotice(msg);
+      if (Platform.OS !== 'web') Alert.alert('Save Failed', msg);
+      return;
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ display_name: trimmedName })
+      .eq('id', userId);
+
+    if (error) {
+      const isDuplicate = error.code === '23505';
+      const msg = isDuplicate
+        ? 'That username is already taken. Please choose another.'
+        : error.message;
+      setSavedNotice(msg);
+      if (Platform.OS !== 'web') {
+        Alert.alert(isDuplicate ? 'Username Taken' : 'Save Failed', msg);
+      }
+      return;
+    }
+
+    updateUserProfile({ displayName: trimmedName, userEmail: email });
     setSavedNotice('Account settings saved!');
     if (Platform.OS !== 'web') {
       Alert.alert('Saved', 'Your account settings have been updated.');
@@ -76,7 +113,9 @@ export default function SettingsScreen() {
       }
       return;
     }
-    router.replace('/MoodiWelcome' as any);
+    clearConnectedChildren();
+    clearTasks();
+    router.replace('/MoodiLogin' as any);
   };
 
   return (
@@ -332,5 +371,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+
+
+
 
 

@@ -1,4 +1,5 @@
 ﻿import { supabase } from '@/lib/supabase';
+import { fetchRemotePetState, fetchRemoteTasks, upsertRemotePetState, upsertRemoteTask } from '@/lib/sync';
 // Import Zustand's store builder to manage live app state across all screens
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
@@ -187,6 +188,8 @@ interface AppState {
   setCurrentRole: (role: FamilyRole) => void;
   addConnectedChild: (child: ConnectedChild) => void;
   fetchConnectedChildren: () => Promise<void>;
+  clearConnectedChildren: () => void;
+  clearTasks: () => void;
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
@@ -199,6 +202,7 @@ interface AppState {
   denyPhotoReview: () => void;
   setActiveBreakDownTask: (title: string) => void;
   awardBonusTreats: (treats: number) => void;
+  hydrateFromSupabase: (userId: string) => Promise<void>;
   saveBreakdownProgress: (
     sessionId: string,
     progress: BreakdownProgress
@@ -367,15 +371,15 @@ export const useAppState = create<AppState>()(
       console.warn('Supabase fetchConnectedChildren error:', error.message);
       return;
     }
-    if (data && data.length > 0) {
-      set({
-        connectedChildren: data.map((row) => ({
-          id: row.id,
-          displayName: row.display_name,
-        })),
-      });
-    }
+    set({
+      connectedChildren: (data ?? []).map((row) => ({
+        id: row.id,
+        displayName: row.display_name,
+      })),
+    });
   },
+  clearConnectedChildren: () => set({ connectedChildren: [] }),
+  clearTasks: () => set({ tasks: [] }),
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
@@ -459,6 +463,23 @@ export const useAppState = create<AppState>()(
         requiresReview: newTask.assignedTo === 'adult-1' ? false : Boolean(newTask.requiresReview) || newTask.effort >= 3,
         progress: 'planned',
       };
+      // Fire-and-forget sync to Supabase so local UI stays instant
+      supabase.auth.getUser().then(({ data }) => {
+        if (!data.user) return;
+        upsertRemoteTask({
+          id: created.id,
+          owner_id: data.user.id,
+          assigned_to_child_id: created.assignedTo === 'adult-1' ? null : created.assignedTo,
+          title: created.title,
+          description: created.description ?? null,
+          effort: created.effort,
+          treat_reward: created.treatReward,
+          progress: created.progress === 'planned' ? 'not_started' : (created.progress as any),
+          due_date: created.targetDate,
+          requires_photo_review: created.requiresReview,
+        });
+      });
+
       return { tasks: [created, ...state.tasks] };
     }),
 
@@ -713,6 +734,51 @@ export const useAppState = create<AppState>()(
     }),
   setActiveBreakDownTask: (title) => set({ activeBreakDownTask: title.trim() || 'Clean My Desk' }),
   awardBonusTreats: (treats) => set((state) => { if (treats <= 0) return state; const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' }); return { petStats: nextStats, petSync: { ...state.petSync, treatsBalance: state.petSync.treatsBalance + treats, happinessLevel: nextStats.happiness, isStreakActive: true } }; }),
+
+  // Pulls latest tasks and pet_state from Supabase on login/startup
+  hydrateFromSupabase: async (userId: string) => {
+    const [{ data: remoteTasks }, { data: remotePet }] = await Promise.all([
+      fetchRemoteTasks(),
+      fetchRemotePetState(userId),
+    ]);
+
+    set((state) => {
+      const next: Partial<typeof state> = {};
+
+      if (remotePet) {
+        next.petStats = {
+          ...state.petStats,
+          health: remotePet.health,
+          happiness: remotePet.happiness,
+          energy: remotePet.energy,
+          bond: state.petStats.bond ?? STARTING_STATS.bond,
+        };
+        next.petSync = {
+          ...state.petSync,
+          treatsBalance: remotePet.treats_balance,
+          streakDays: remotePet.streak_days,
+          isStreakActive: remotePet.is_streak_active,
+          happinessLevel: remotePet.happiness,
+        };
+      }
+
+      next.tasks = remoteTasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        description: t.description ?? undefined,
+        assignedTo: t.assigned_to_child_id ?? 'adult-1',
+        createdBy: 'adult',
+        targetDate: t.due_date ?? new Date().toISOString().split('T')[0],
+        timingFeel: calculateTimingFeel(t.due_date ?? new Date().toISOString().split('T')[0], undefined, t.effort as TaskEffort),
+        effort: t.effort as TaskEffort,
+        treatReward: t.treat_reward,
+        requiresReview: Boolean(t.requires_photo_review),
+        progress: t.progress === 'not_started' ? 'planned' : t.progress,
+      }));
+
+      return next;
+    });
+  },
   triggerPetEvent: (event) =>
     set((state) => {
       const nextStats = applyEvent(state.petStats, event);
@@ -728,6 +794,32 @@ export const useAppState = create<AppState>()(
     {
       name: 'moodi-app-state',
       storage: createJSONStorage(() => AsyncStorage),
+      // Safely merge persisted slices onto current defaults so schema additions don't drop keys
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<typeof currentState>;
+        return {
+          ...currentState,
+          ...persisted,
+          userProfile: {
+            ...currentState.userProfile,
+            ...(persisted.userProfile ?? {}),
+          },
+          petStats: {
+            ...currentState.petStats,
+            ...(persisted.petStats ?? {}),
+          },
+          petSync: {
+            ...currentState.petSync,
+            ...(persisted.petSync ?? {}),
+          },
+          tasks: Array.isArray(persisted.tasks) ? persisted.tasks : currentState.tasks,
+          // progressPhotos is an object ({ before, after }), so merge keys safely instead of Array.isArray
+          progressPhotos: {
+            ...currentState.progressPhotos,
+            ...(persisted.progressPhotos ?? {}),
+          },
+        };
+      },
             partialize: (state) => ({
         accountRole: state.accountRole,
         currentRole: state.currentRole,
@@ -757,6 +849,15 @@ export const useAppState = create<AppState>()(
     }
   )
 );
+
+
+
+
+
+
+
+
+
 
 
 

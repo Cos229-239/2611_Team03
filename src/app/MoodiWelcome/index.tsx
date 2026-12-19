@@ -1,5 +1,5 @@
-﻿import { router } from 'expo-router';
-import { Image, Platform, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { router } from 'expo-router';
+import { Image, Platform, Pressable, StyleSheet, Text, View, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
@@ -32,16 +32,15 @@ export default function Index() {
             label="Create Account"
             onPress={() => router.replace('/MoodiWelcome/AccountCreation')} 
           />
-          <Button
-            theme="primary"
-            label="Login"
-            onPress={() => router.replace('/MoodiLogin')} 
-          />
-          <Button
-            theme="primary"
-            label="Use Passkey"
-            onPress={() => router.replace('/(tabs)/PetOasis')} 
-          />
+          {/* ===================================================================== */}
+          {/* START TEMP LOGIN LINK — SAFE TO DELETE ENTIRE BLOCK                   */}
+          {/* Just threw this on here so we could log in without creating accounts  */}
+          {/* until Elias can get to it when he gets home.                          */}
+          {/* ===================================================================== */}
+          <Pressable onPress={() => router.replace('/MoodiLogin' as any)}>
+            <Text style={styles.tempLoginLink}>Already have an account? Log in</Text>
+          </Pressable>
+          {/* END TEMP LOGIN LINK ================================================= */}
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
       </ScrollView>
@@ -92,6 +91,17 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     fontWeight: 'bold',
     marginTop: 10,
   },
+  // =========================================================================
+  // START TEMP LOGIN LINK STYLE — SAFE TO DELETE ENTIRE BLOCK
+  // =========================================================================
+  tempLoginLink: {
+    color: '#fff',
+    fontSize: 14,
+    textDecorationLine: 'underline',
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  // END TEMP LOGIN LINK STYLE ===============================================
   subtitle: {
     color: '#fff',
     fontSize: 16,
@@ -104,3 +114,4 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     flex: 1,
   },
 });
+
