@@ -18,6 +18,7 @@ import {
   STARTING_STATS,
   applyEvent,
 } from './stats';
+import { publishMoodiEvent } from '@/lib/notifications';
 
 export interface BreakdownStep {
   id: string;
@@ -38,6 +39,8 @@ export interface BreakdownProgress {
   taskCompleted: boolean;
   completionDate: string | null;
   linkedTaskId: string | null;
+  ownerId?: string | null;
+  stagePhotoPaths?: Record<string, string>;
 }
 
 // Maps each 1-4 effort level to the exact number of treats a user earns
@@ -190,6 +193,7 @@ interface AppState {
   fetchConnectedChildren: () => Promise<void>;
   clearConnectedChildren: () => void;
   clearTasks: () => void;
+  clearAccountPhotoState: () => void;
   setSelectedDate: (date: string) => void;
   updateUserProfile: (profile: { displayName?: string; userEmail?: string }) => void;
   saveProgressPhoto: (slot: 'before' | 'after', uri: string) => void;
@@ -380,6 +384,15 @@ export const useAppState = create<AppState>()(
   },
   clearConnectedChildren: () => set({ connectedChildren: [] }),
   clearTasks: () => set({ tasks: [] }),
+  clearAccountPhotoState: () =>
+    set((state) => ({
+      progressPhotos: { before: '', after: '' },
+      breakDownSteps: state.breakDownSteps.map((step) => ({
+        ...step,
+        photoUri: '',
+      })),
+      photoReview: null,
+    })),
 
   // Updates which date is selected on the Week/Month calendar
   setSelectedDate: (date) => set({ selectedDate: date }),
@@ -387,8 +400,24 @@ export const useAppState = create<AppState>()(
 
   saveBreakdownProgress: (sessionId, progress) =>
     set((state) => {
-      if (state.breakdownProgress[sessionId]?.taskCompleted) {
-        return { activeBreakdownSessionId: sessionId };
+      const saved = state.breakdownProgress[sessionId];
+      if (saved?.taskCompleted) {
+        return {
+          activeBreakdownSessionId: sessionId,
+          breakdownProgress: {
+            ...state.breakdownProgress,
+            [sessionId]: {
+              ...saved,
+              ownerId: progress.ownerId ?? saved.ownerId,
+              beforePhotoUri: progress.beforePhotoUri ?? saved.beforePhotoUri,
+              afterPhotoUri: progress.afterPhotoUri ?? saved.afterPhotoUri,
+              stagePhotoPaths: {
+                ...saved.stagePhotoPaths,
+                ...progress.stagePhotoPaths,
+              },
+            },
+          },
+        };
       }
 
       return {
@@ -432,6 +461,7 @@ export const useAppState = create<AppState>()(
           ...state.breakdownProgress,
           [sessionId]: {
             ...session,
+            ownerId: session.ownerId,
             progressPercent: 100,
             earnedRewardPoints: target.treatReward,
             taskCompleted: true,
@@ -443,14 +473,43 @@ export const useAppState = create<AppState>()(
       };
     });
 
+    if (completed) {
+      const completedTask = useAppState
+        .getState()
+        .tasks.find((task) => task.id === taskId);
+      void publishMoodiEvent({
+        kind: 'task',
+        title: 'Cleaning task completed',
+        body: completedTask?.title ?? 'Your task is complete.',
+        eventKey: `task-completed:${taskId}:${completionDate}`,
+        taskId,
+        sessionId,
+        shareWithParents: true,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] breakdown completion event failed', error);
+      });
+      void publishMoodiEvent({
+        kind: 'pet',
+        title: 'Mochi earned a task reward',
+        body: 'Mochi earned treats for your completed task.',
+        eventKey: `task-reward:${taskId}:${completionDate}`,
+        taskId,
+        sessionId,
+        shareWithParents: true,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] task reward event failed', error);
+      });
+    }
+
     return completed;
   },
 
   // Creates a new task, calculates its treat reward from effort, and adds it to the list
-  addTask: (newTask) =>
+  addTask: (newTask) => {
+    const createdTaskId = `task-${Date.now()}`;
     set((state) => {
       const created: Task = {
-        id: `task-${Date.now()}`,
+        id: createdTaskId,
         title: newTask.title.trim(),
         description: newTask.description?.trim() || undefined,
         assignedTo: newTask.assignedTo,
@@ -464,9 +523,11 @@ export const useAppState = create<AppState>()(
         progress: 'planned',
       };
       // Fire-and-forget sync to Supabase so local UI stays instant
-      supabase.auth.getUser().then(({ data }) => {
+      void (async () => {
+        const { data, error } = await supabase.auth.getUser();
+        if (error) throw error;
         if (!data.user) return;
-        upsertRemoteTask({
+        const { error: syncError } = await upsertRemoteTask({
           id: created.id,
           owner_id: data.user.id,
           assigned_to_child_id: created.assignedTo === 'adult-1' ? null : created.assignedTo,
@@ -478,10 +539,22 @@ export const useAppState = create<AppState>()(
           due_date: created.targetDate,
           requires_photo_review: created.requiresReview,
         });
+        if (syncError) throw syncError;
+        await publishMoodiEvent({
+          kind: 'task',
+          title: 'A new task is ready',
+          body: created.title,
+          eventKey: `task-created:${created.id}`,
+          taskId: created.id,
+        });
+      })().catch((error) => {
+        console.warn('[MoodiNotifications] task creation sync failed', error);
       });
 
       return { tasks: [created, ...state.tasks] };
-    }),
+    });
+
+  },
 
   // Updates an existing task's details and recalculates its treat reward when effort changes
   updateTask: (taskId, updates) =>
@@ -504,11 +577,50 @@ export const useAppState = create<AppState>()(
     })),
 
   // Marks a task complete (or holds it in 'pending-review' if an adult needs to check it first)
-  completeTask: (taskId) =>
-    set((state) => getTaskCompletionUpdate(state, taskId) ?? state),
+  completeTask: (taskId) => {
+    const previous = useAppState.getState().tasks.find(
+      (task) => task.id === taskId
+    );
+    set((state) => getTaskCompletionUpdate(state, taskId) ?? state);
+    const updated = useAppState.getState().tasks.find(
+      (task) => task.id === taskId
+    );
+    if (updated && previous?.progress !== updated.progress) {
+      void publishMoodiEvent({
+        kind: 'task',
+        title:
+          updated.progress === 'pending-review'
+            ? 'Task sent for review'
+            : 'Task completed',
+        body: updated.title,
+        eventKey: `task-progress:${updated.id}:${updated.progress}:${getTodayISO()}`,
+        taskId: updated.id,
+        shareWithParents: true,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] task-progress event failed', error);
+      });
+      if (updated.progress === 'completed') {
+        void publishMoodiEvent({
+          kind: 'pet',
+          title: 'Mochi earned a task reward',
+          body: 'Mochi earned treats for your completed task.',
+          eventKey: `task-reward:${updated.id}:${getTodayISO()}`,
+          taskId: updated.id,
+          shareWithParents: true,
+        }).catch((error) => {
+          console.warn('[MoodiNotifications] task reward event failed', error);
+        });
+      }
+    }
+  },
 
   // Adult action that approves a 'pending-review' task and releases the earned treats
-  approveTask: (taskId) =>
+  approveTask: (taskId) => {
+    const approvedTask = useAppState.getState().tasks.find(
+      (task) => task.id === taskId && task.progress === 'pending-review'
+    );
+    if (!approvedTask) return;
+
     set((state) => {
       const target = state.tasks.find((t) => t.id === taskId);
       if (!target || target.progress !== 'pending-review') {
@@ -528,7 +640,29 @@ export const useAppState = create<AppState>()(
           isStreakActive: true,
         },
       };
-    }),
+    });
+    if (approvedTask) {
+      void publishMoodiEvent({
+        kind: 'task',
+        title: 'Task approved',
+        body: approvedTask.title,
+        eventKey: `task-approved:${approvedTask.id}:${getTodayISO()}`,
+        taskId: approvedTask.id,
+        shareWithParents: true,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] task-approved event failed', error);
+      });
+      void publishMoodiEvent({
+        kind: 'pet',
+        title: 'Mochi task reward unlocked',
+        body: 'Your task was approved and Mochi earned treats.',
+        eventKey: `task-approved-reward:${approvedTask.id}:${getTodayISO()}`,
+        taskId: approvedTask.id,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] task-approved reward event failed', error);
+      });
+    }
+  },
 
   // Reverts a 'completed' or 'pending-review' task back to 'in_progress' and refunds earned treats if completed
   undoCompleteTask: (taskId) =>
@@ -554,11 +688,13 @@ export const useAppState = create<AppState>()(
     }),
 
   // Spends treats from the wallet to feed Mochi and raise health/happiness/energy
-  feedPet: (treatsToFeed = 1, feedType = 'PET_FED_FOOD') =>
+  feedPet: (treatsToFeed = 1, feedType = 'PET_FED_FOOD') => {
+    let fed = false;
     set((state) => {
       if (state.petSync.treatsBalance < treatsToFeed || treatsToFeed <= 0) {
         return state;
       }
+      fed = true;
 
       const baseStats = applyEvent(state.petStats, { type: feedType });
       const boostedHappiness = Math.min(
@@ -578,7 +714,22 @@ export const useAppState = create<AppState>()(
           happinessLevel: nextStats.happiness,
         },
       };
-    }),
+    });
+    if (fed) {
+      void publishMoodiEvent({
+        kind: 'pet',
+        title: 'Mochi got a treat',
+        body:
+          feedType === 'PET_FED_SNACKS'
+            ? 'You gave Mochi a snack.'
+            : 'You fed Mochi.',
+        eventKey: `pet-feed:${Date.now()}`,
+        shareWithParents: true,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] pet-feed event failed', error);
+      });
+    }
+  },
 
   // Direct hook for triggering any custom pet stat event (overdue task, rest, snack, etc.)
   saveBreakDownPhoto: (id, uri) =>
@@ -593,7 +744,9 @@ export const useAppState = create<AppState>()(
         progressPhotos: { ...state.progressPhotos, before: firstBefore },
       };
     }),
-  toggleBreakDownStep: (id) =>
+  toggleBreakDownStep: (id) => {
+    let checklistCompleted = false;
+    let checklistTask = '';
     set((state) => {
       const target = state.breakDownSteps.find((s) => s.id === id);
       if (!target) return state;
@@ -601,6 +754,11 @@ export const useAppState = create<AppState>()(
       const updatedSteps = state.breakDownSteps.map((s) =>
         s.id === id ? { ...s, complete: becomingComplete } : s
       );
+      checklistCompleted =
+        becomingComplete &&
+        updatedSteps.length > 0 &&
+        updatedSteps.every((step) => step.complete);
+      checklistTask = state.activeBreakDownTask;
       if (!becomingComplete) {
         return { breakDownSteps: updatedSteps };
       }
@@ -615,7 +773,19 @@ export const useAppState = create<AppState>()(
           isStreakActive: true,
         },
       };
-    }),
+    });
+    if (checklistCompleted) {
+      void publishMoodiEvent({
+        kind: 'milestone',
+        title: 'Checklist complete',
+        body: `${checklistTask} is ready for its final photo.`,
+        eventKey: `checklist-complete:${checklistTask}:${getTodayISO()}`,
+        shareWithParents: true,
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] checklist-complete event failed', error);
+      });
+    }
+  },
   addBreakDownStep: () =>
     set((state) => {
       const nextNum = state.breakDownSteps.length + 1;
@@ -733,17 +903,56 @@ export const useAppState = create<AppState>()(
       };
     }),
   setActiveBreakDownTask: (title) => set({ activeBreakDownTask: title.trim() || 'Clean My Desk' }),
-  awardBonusTreats: (treats) => set((state) => { if (treats <= 0) return state; const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' }); return { petStats: nextStats, petSync: { ...state.petSync, treatsBalance: state.petSync.treatsBalance + treats, happinessLevel: nextStats.happiness, isStreakActive: true } }; }),
+    awardBonusTreats: (treats) => {
+      let awarded = false;
+      set((state) => {
+        if (treats <= 0) return state;
+        awarded = true;
+        const nextStats = applyEvent(state.petStats, { type: 'TASK_COMPLETED' });
+        return {
+          petStats: nextStats,
+          petSync: {
+            ...state.petSync,
+            treatsBalance: state.petSync.treatsBalance + treats,
+            happinessLevel: nextStats.happiness,
+            isStreakActive: true,
+          },
+        };
+      });
+      if (awarded) {
+        void publishMoodiEvent({
+          kind: 'encouragement',
+          title: 'Mochi bonus earned',
+          body: `You earned ${treats} bonus treat${treats === 1 ? '' : 's'}!`,
+          eventKey: `mochi-bonus:${Date.now()}`,
+          shareWithParents: true,
+        }).catch((error) => {
+          console.warn('[MoodiNotifications] Mochi bonus event failed', error);
+        });
+      }
+    },
 
   // Pulls latest tasks and pet_state from Supabase on login/startup
   hydrateFromSupabase: async (userId: string) => {
-    const [{ data: remoteTasks }, { data: remotePet }] = await Promise.all([
+    const [tasksResult, petResult, profileResult] = await Promise.all([
       fetchRemoteTasks(),
       fetchRemotePetState(userId),
+      supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
     ]);
+    if (profileResult.error) {
+      throw new Error(`Account role could not be loaded: ${profileResult.error.message}`);
+    }
+    const remoteTasks = tasksResult.data;
+    const remotePet = petResult.data;
+    const remoteProfile = profileResult.data;
 
     set((state) => {
       const next: Partial<typeof state> = {};
+
+      if (remoteProfile?.role === 'adult' || remoteProfile?.role === 'child') {
+        next.accountRole = remoteProfile.role;
+        next.currentRole = remoteProfile.role;
+      }
 
       if (remotePet) {
         next.petStats = {
@@ -813,6 +1022,10 @@ export const useAppState = create<AppState>()(
             ...(persisted.petSync ?? {}),
           },
           tasks: Array.isArray(persisted.tasks) ? persisted.tasks : currentState.tasks,
+          breakdownProgress:
+            persisted.breakdownProgress ?? currentState.breakdownProgress,
+          activeBreakdownSessionId:
+            persisted.activeBreakdownSessionId ?? currentState.activeBreakdownSessionId,
           // progressPhotos is an object ({ before, after }), so merge keys safely instead of Array.isArray
           progressPhotos: {
             ...currentState.progressPhotos,
@@ -827,6 +1040,8 @@ export const useAppState = create<AppState>()(
         tasks: state.tasks,
         userProfile: state.userProfile,
         progressPhotos: state.progressPhotos,
+        breakdownProgress: state.breakdownProgress,
+        activeBreakdownSessionId: state.activeBreakdownSessionId,
         breakDownSteps: state.breakDownSteps,
         photoReview: state.photoReview,
         activeBreakDownTask: state.activeBreakDownTask,

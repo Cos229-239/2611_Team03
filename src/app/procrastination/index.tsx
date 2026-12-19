@@ -17,6 +17,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import BottomNav from '@/components/BottomNav';
+import {
+  describeMoodiPhotoError,
+  getMoodiPhotoUrl,
+  uploadMoodiPhoto,
+} from '@/lib/storage';
+import {
+  listProgressPhotoReferences,
+  publishMoodiEvent,
+  saveProgressPhotoReference,
+} from '@/lib/notifications';
+import { useAuth } from '@/lib/useAuth';
+import NotificationBell from '@/components/notifications/NotificationBell';
 import { MOODI_THEME } from '../../theme/moodiTheme';
 import {
   BreakdownProgress,
@@ -29,6 +41,17 @@ const SNACK_ITEM_IMG = require('../../../assets/images/pet-oasis/hud/snack-item.
 
 const defaultTask = 'Clean My Desk';
 const defaultCategory = 'Home / Cleaning';
+function isOwnedPhotoPath(
+  path: string | null,
+  userId: string | null
+): path is string {
+  return Boolean(userId && path?.startsWith(`${userId}/`));
+}
+
+type BreakdownProgressWithStagePhotos = BreakdownProgress & {
+  stagePhotoPaths?: Record<string, string>;
+};
+
 const deskReferencePhoto = {
   uri: 'https://images.unsplash.com/photo-1566699270403-3f7e3f340664?auto=format&fit=crop&w=1400&q=85',
 };
@@ -106,6 +129,8 @@ function getEncouragement(task: string, category: string) {
 }
 
 export default function ProcrastinationScreen() {
+  const { user } = useAuth();
+  const authenticatedUserId = user?.id ?? null;
   const params = useLocalSearchParams<{
     task?: string | string[];
     category?: string | string[];
@@ -116,6 +141,7 @@ export default function ProcrastinationScreen() {
   const [generatedSessionId] = useState(
     () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   );
+  const activeSessionId = useAppState((state) => state.activeBreakdownSessionId);
   const taskName =
     typeof params.task === 'string' && params.task.trim()
       ? params.task.trim()
@@ -124,14 +150,40 @@ export default function ProcrastinationScreen() {
     typeof params.category === 'string' && params.category.trim()
       ? params.category.trim()
       : defaultCategory;
-  const sessionId =
-    typeof params.sessionId === 'string' && params.sessionId
-      ? params.sessionId
-      : generatedSessionId;
   const taskId =
     typeof params.taskId === 'string' ? params.taskId : '';
+  const routeSessionId =
+    typeof params.sessionId === 'string' && params.sessionId
+      ? params.sessionId
+      : null;
+  const preferredSessionId = routeSessionId ?? activeSessionId;
+  const routeSession = useAppState((state) =>
+    preferredSessionId
+      ? state.breakdownProgress[preferredSessionId]
+      : undefined
+  );
+  const routeSessionMatchesTask = routeSession
+    ? (!routeSession.ownerId ||
+        routeSession.ownerId === authenticatedUserId) &&
+      (routeSession.linkedTaskId && taskId
+      ? routeSession.linkedTaskId === taskId
+      : routeSession.taskName.trim().toLowerCase() ===
+          taskName.trim().toLowerCase() &&
+        routeSession.categoryName.trim().toLowerCase() ===
+          categoryName.trim().toLowerCase())
+    : true;
+  const sessionId =
+    preferredSessionId
+      ? routeSessionMatchesTask
+        ? preferredSessionId
+        : `${preferredSessionId}:task:${
+            taskId || `${categoryName}:${taskName}`.trim().toLowerCase()
+          }`
+      : generatedSessionId;
   const initialBeforePhotoUri =
-    typeof params.beforePhotoUri === 'string' ? params.beforePhotoUri : null;
+    routeSessionMatchesTask && typeof params.beforePhotoUri === 'string'
+      ? params.beforePhotoUri
+      : null;
   return (
     <ProcrastinationContent
       key={`${categoryName}:${taskName}:${sessionId}:${taskId}`}
@@ -157,9 +209,36 @@ function ProcrastinationContent({
   taskId: string;
   initialBeforePhotoUri: string | null;
 }) {
+  const { user, loading: authLoading } = useAuth();
+  const authUserId = user?.id ?? null;
+  const authUserIdRef = useRef(authUserId);
+  authUserIdRef.current = authUserId;
   const storedSession = useAppState((state) =>
     sessionId ? state.breakdownProgress[sessionId] : undefined
   );
+  const inheritedBeforePhotoUri = useAppState((state) => {
+    const activeSessionId = state.activeBreakdownSessionId;
+    const activeSession = activeSessionId
+      ? state.breakdownProgress[activeSessionId]
+      : undefined;
+    return [activeSession, ...Object.values(state.breakdownProgress)].find(
+      (candidate) => {
+        if (
+          !candidate ||
+          !isOwnedPhotoPath(candidate.beforePhotoUri, authUserId)
+        ) {
+          return false;
+        }
+        if (taskId) return candidate.linkedTaskId === taskId;
+        return (
+          candidate.taskName.trim().toLowerCase() ===
+            taskName.trim().toLowerCase() &&
+          candidate.categoryName.trim().toLowerCase() ===
+            categoryName.trim().toLowerCase()
+        );
+      }
+    )?.beforePhotoUri ?? null;
+  });
   const saveBreakdownProgress = useAppState(
     (state) => state.saveBreakdownProgress
   );
@@ -174,18 +253,191 @@ function ProcrastinationContent({
   const [beforePhotoUri, setBeforePhotoUri] = useState<string | null>(
     () =>
       storedSession?.beforePhotoUri ??
-      initialBeforePhotoUri
+      initialBeforePhotoUri ??
+      inheritedBeforePhotoUri
   );
+  const [resolvedBeforePhoto, setResolvedBeforePhoto] = useState<{
+    path: string;
+    ownerId: string;
+    uri: string;
+  } | null>(null);
+  const [localBeforePhoto, setLocalBeforePhoto] = useState<{
+    ownerId: string;
+    uri: string;
+    storagePath?: string;
+  } | null>(null);
+  const [photoLoadError, setPhotoLoadError] = useState<string | null>(null);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+  const [uploadingBeforePhoto, setUploadingBeforePhoto] = useState(false);
   const [photoExpanded, setPhotoExpanded] = useState(false);
   const [referencePhotoExpanded, setReferencePhotoExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const cameraOwnerIdRef = useRef<string | null>(null);
+  const beforePhotoMutationVersionRef = useRef(0);
+  const localStepChangesRef = useRef(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [reduceMotion, setReduceMotion] = useState(false);
   const heroFloat = useRef(new Animated.Value(0)).current;
   const { width } = useWindowDimensions();
   const wideLayout = width >= 820;
+  const beforePhotoPath = isOwnedPhotoPath(beforePhotoUri, authUserId)
+    ? beforePhotoUri
+    : null;
+  const resolvedBeforePhotoUri =
+    beforePhotoPath &&
+    resolvedBeforePhoto?.path === beforePhotoPath &&
+    resolvedBeforePhoto.ownerId === authUserId
+      ? resolvedBeforePhoto.uri
+      : null;
+  const displayBeforePhotoUri =
+    localBeforePhoto && localBeforePhoto.ownerId === authUserId
+      ? localBeforePhoto.uri
+      : resolvedBeforePhotoUri;
+  const clutterPhotoCaption = photoUploadError
+    ? 'Local photo preview — upload failed'
+    : uploadingBeforePhoto
+      ? 'Saving your before photo…'
+      : displayBeforePhotoUri
+        ? 'Your before photo'
+        : beforePhotoPath
+          ? 'Saved photo unavailable'
+          : 'Reference image — not your photo';
+
+  useEffect(() => {
+    setCameraOpen(false);
+    setCameraReady(false);
+    cameraOwnerIdRef.current = null;
+    setPhotoUploadError(null);
+    setLocalBeforePhoto((current) =>
+      current && current.ownerId !== authUserId ? null : current
+    );
+  }, [authUserId]);
+
+  useEffect(() => {
+    if (isOwnedPhotoPath(beforePhotoUri, authUserId)) return;
+    const fallbackPhoto = [initialBeforePhotoUri, inheritedBeforePhotoUri].find(
+      (path) => isOwnedPhotoPath(path, authUserId)
+    );
+    if (fallbackPhoto) setBeforePhotoUri(fallbackPhoto);
+  }, [
+    authUserId,
+    beforePhotoUri,
+    initialBeforePhotoUri,
+    inheritedBeforePhotoUri,
+  ]);
+
+  useEffect(() => {
+    const savedBeforePhoto = storedSession?.beforePhotoUri ?? null;
+    if (
+      isOwnedPhotoPath(savedBeforePhoto, authUserId) &&
+      savedBeforePhoto !== beforePhotoUri
+    ) {
+      setBeforePhotoUri(savedBeforePhoto);
+    }
+  }, [authUserId, storedSession?.beforePhotoUri]);
+
+  useEffect(() => {
+    let active = true;
+    const mutationVersion = beforePhotoMutationVersionRef.current;
+    if (!authUserId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const restoreBeforePhoto = async () => {
+      try {
+        const photos = await listProgressPhotoReferences(sessionId, taskId || null);
+        const photo = photos.find((item) => item.milestone === 0);
+        if (
+          photo &&
+          active &&
+          authUserIdRef.current === authUserId &&
+          mutationVersion === beforePhotoMutationVersionRef.current &&
+          isOwnedPhotoPath(photo.storage_path, authUserId)
+        ) {
+          setBeforePhotoUri(photo.storage_path);
+        }
+      } catch (error) {
+        if (active && authUserIdRef.current === authUserId) {
+          console.warn('[ProgressPhoto] before photo reference could not be restored', {
+            errorType: error instanceof Error ? error.name : 'UnknownError',
+          });
+        }
+      }
+    };
+
+    void restoreBeforePhoto();
+    return () => {
+      active = false;
+    };
+  }, [authUserId, sessionId, taskId]);
+
+  useEffect(() => {
+    if (
+      !localStepChangesRef.current &&
+      storedSession?.steps &&
+      storedSession.steps !== steps
+    ) {
+      setSteps(storedSession.steps);
+    }
+  }, [steps, storedSession?.steps]);
+
+  useEffect(() => {
+    let active = true;
+    setResolvedBeforePhoto(null);
+    setPhotoLoadError(null);
+
+    if (!beforePhotoPath || !authUserId) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const resolvePhoto = async () => {
+      try {
+        if (!active || authUserIdRef.current !== authUserId) return;
+
+        const { url, error } = await getMoodiPhotoUrl(beforePhotoPath);
+        if (error || !url) {
+          throw new Error(error ?? 'Unable to load the saved before photo.');
+        }
+
+        if (
+          active &&
+          authUserIdRef.current === authUserId
+        ) {
+          setResolvedBeforePhoto({
+            path: beforePhotoPath,
+            ownerId: authUserId,
+            uri: url,
+          });
+          setLocalBeforePhoto((current) =>
+            current?.ownerId === authUserId &&
+            current.storagePath === beforePhotoPath
+              ? null
+              : current
+          );
+        }
+      } catch (error) {
+        if (active && authUserIdRef.current === authUserId) {
+          const message =
+            error instanceof Error ? error.message : 'Unable to load photo.';
+          setPhotoLoadError(message);
+          console.error('[ProgressPhoto] before signed URL resolution failed', {
+            stage: 0,
+            errorType: error instanceof Error ? error.name : 'UnknownError',
+          });
+        }
+      }
+    };
+
+    void resolvePhoto();
+    return () => {
+      active = false;
+    };
+  }, [authUserId, beforePhotoPath]);
 
   useEffect(() => {
     let isMounted = true;
@@ -257,40 +509,72 @@ function ProcrastinationContent({
   useEffect(() => {
     if (!sessionId) return;
 
-    const progress: BreakdownProgress = {
+    const latestStoredSession =
+      useAppState.getState().breakdownProgress[sessionId];
+    const stepsToPersist =
+      localStepChangesRef.current ? steps : latestStoredSession?.steps ?? steps;
+    const completedSteps = stepsToPersist.filter((step) => step.complete).length;
+    const progress: BreakdownProgressWithStagePhotos = {
       taskName,
       categoryName,
-      steps,
-      progressPercent,
+      ownerId: authUserId,
+      steps: stepsToPersist,
+      progressPercent:
+        stepsToPersist.length === 0
+          ? 0
+          : (completedSteps / stepsToPersist.length) * 100,
       beforePhotoUri,
-      afterPhotoUri: storedSession?.afterPhotoUri ?? null,
-      earnedRewardPoints: storedSession?.earnedRewardPoints ?? 0,
-      taskCompleted: storedSession?.taskCompleted ?? false,
-      completionDate: storedSession?.completionDate ?? null,
-      linkedTaskId: taskId || storedSession?.linkedTaskId || null,
+      afterPhotoUri: latestStoredSession?.afterPhotoUri ?? null,
+      earnedRewardPoints: latestStoredSession?.earnedRewardPoints ?? 0,
+      taskCompleted: latestStoredSession?.taskCompleted ?? false,
+      completionDate: latestStoredSession?.completionDate ?? null,
+      linkedTaskId: taskId || latestStoredSession?.linkedTaskId || null,
+      stagePhotoPaths: (
+        latestStoredSession as BreakdownProgressWithStagePhotos | undefined
+      )?.stagePhotoPaths,
     };
     saveBreakdownProgress(sessionId, progress);
+    localStepChangesRef.current = false;
   }, [
     beforePhotoUri,
     categoryName,
-    progressPercent,
     saveBreakdownProgress,
     sessionId,
     steps,
-    storedSession?.afterPhotoUri,
-    storedSession?.completionDate,
-    storedSession?.earnedRewardPoints,
-    storedSession?.linkedTaskId,
-    storedSession?.taskCompleted,
     taskId,
     taskName,
   ]);
 
   const openCamera = async () => {
+    console.info('[ProgressPhoto] before photo button pressed', { stage: 0 });
+    if (authLoading || !authUserId) {
+      console.warn('[ProgressPhoto] before camera open denied', {
+        stage: 0,
+        reason: authLoading ? 'auth_loading' : 'not_signed_in',
+      });
+      Alert.alert(
+        'Sign in required',
+        'Sign in to your Moodi account before saving a before photo.'
+      );
+      return;
+    }
+    const requestedByUserId = authUserId;
+    console.info('[ProgressPhoto] before camera open requested', {
+      permissionGranted: Boolean(permission?.granted),
+    });
+
     if (!permission?.granted) {
       try {
         const result = await requestPermission();
+        console.info('[ProgressPhoto] before camera permission result', {
+          stage: 0,
+          granted: result.granted,
+        });
         if (!result.granted) {
+          console.warn('[ProgressPhoto] before camera open denied', {
+            stage: 0,
+            reason: 'permission_denied',
+          });
           Alert.alert(
             'Camera permission needed',
             'Allow camera access to take a progress photo.'
@@ -298,6 +582,10 @@ function ProcrastinationContent({
           return;
         }
       } catch (error) {
+        console.error('[ProgressPhoto] before camera permission failed', {
+          stage: 0,
+          errorType: error instanceof Error ? error.name : 'UnknownError',
+        });
         Alert.alert(
           'Camera permission error',
           error instanceof Error ? error.message : 'Please try again.'
@@ -306,18 +594,42 @@ function ProcrastinationContent({
       }
     }
 
+    if (authUserIdRef.current !== requestedByUserId) {
+      console.warn('[ProgressPhoto] before camera open denied', {
+        stage: 0,
+        reason: 'account_changed',
+      });
+      Alert.alert(
+        'Account changed',
+        'Please reopen the camera from your current account.'
+      );
+      return;
+    }
+
+    cameraOwnerIdRef.current = requestedByUserId;
     setCameraReady(false);
     setCameraOpen(true);
+    console.info('[ProgressPhoto] before camera opening', { stage: 0 });
   };
 
   const handleCameraButtonPress = async (button: 'Snap Photo' | 'Cancel') => {
+    console.info('[ProgressPhoto] before camera action pressed', {
+      action: button === 'Snap Photo' ? 'capture' : 'cancel',
+      stage: 0,
+    });
     if (button === 'Cancel') {
+      if (uploadingBeforePhoto) return;
       setCameraOpen(false);
       setCameraReady(false);
+      cameraOwnerIdRef.current = null;
       return;
     }
 
     if (!cameraReady) {
+      console.warn('[ProgressPhoto] before capture blocked', {
+        stage: 0,
+        reason: 'camera_not_ready',
+      });
       Alert.alert(
         'Camera is starting',
         'Wait for the camera preview, then try again.'
@@ -325,32 +637,264 @@ function ProcrastinationContent({
       return;
     }
 
+    setUploadingBeforePhoto(true);
+    setPhotoUploadError(null);
+    let capturedUri: string | null = null;
+    let captureUserId: string | null = null;
+    let failurePhase: 'capture' | 'compression' | 'upload' = 'capture';
     try {
+      captureUserId = cameraOwnerIdRef.current;
+      if (!captureUserId || authUserIdRef.current !== captureUserId) {
+        setCameraOpen(false);
+        setCameraReady(false);
+        cameraOwnerIdRef.current = null;
+        throw new Error('Your account changed. Please try taking the photo again.');
+      }
+
       const camera = cameraRef.current;
       if (!camera) {
+        console.error('[ProgressPhoto] before capture failed', {
+          stage: 0,
+          reason: 'camera_ref_unavailable',
+        });
+        setCameraOpen(false);
+        setCameraReady(false);
         Alert.alert('Camera unavailable', 'Close the camera and try again.');
         return;
       }
 
+      beforePhotoMutationVersionRef.current += 1;
       const photo = await camera.takePictureAsync();
       if (!photo) {
+        console.error('[ProgressPhoto] before capture failed', {
+          stage: 0,
+          reason: 'camera_returned_no_photo',
+        });
+        setCameraOpen(false);
+        setCameraReady(false);
         Alert.alert('Photo not captured', 'Please try taking the photo again.');
         return;
       }
 
+      failurePhase = 'compression';
       const compressedUri = await compressPhotoUri(photo.uri);
-      setBeforePhotoUri(compressedUri);
+      capturedUri = compressedUri;
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. Please try taking the photo again.');
+      }
+      setLocalBeforePhoto({ ownerId: captureUserId, uri: compressedUri });
+      setCameraOpen(false);
+      setCameraReady(false);
+      console.info('[ProgressPhoto] before photo captured', { stage: 0 });
+
+      const fileSessionId = sessionId.replace(/[^a-zA-Z0-9_-]/g, '-');
+      const fileName = `procrastination-before-${fileSessionId}-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}.jpg`;
+      failurePhase = 'upload';
+      console.info('[ProgressPhoto] before photo upload started', { stage: 0 });
+      const upload = await uploadMoodiPhoto(
+        compressedUri,
+        fileName,
+        captureUserId,
+      );
+      if (upload.error || !upload.path) {
+        console.error('[ProgressPhoto] before photo upload failed', {
+          stage: 0,
+          bucket: upload.errorDetails?.bucket,
+          message: upload.errorDetails?.message ?? upload.error,
+          status: upload.errorDetails?.status,
+          statusCode: upload.errorDetails?.statusCode,
+          code: upload.errorDetails?.code,
+          details: upload.errorDetails?.details,
+          hint: upload.errorDetails?.hint,
+        });
+        throw new Error(upload.error ?? 'The before photo was not saved.');
+      }
+      if (!isOwnedPhotoPath(upload.path, captureUserId)) {
+        throw new Error('The photo upload returned an unexpected account path.');
+      }
+
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. The photo was not saved to this screen.');
+      }
+
+      setLocalBeforePhoto((current) =>
+        current?.ownerId === captureUserId && current.uri === compressedUri
+          ? { ...current, storagePath: upload.path ?? undefined }
+          : current
+      );
+      const photoRecord = await saveProgressPhotoReference({
+        taskId: taskId || null,
+        sessionId,
+        milestone: 0,
+        storagePath: upload.path,
+      });
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. The photo was not saved to this screen.');
+      }
+
+      setLocalBeforePhoto((current) =>
+        current?.ownerId === captureUserId && current.uri === compressedUri
+          ? { ...current, storagePath: upload.path ?? undefined }
+          : current
+      );
+      setBeforePhotoUri(upload.path);
+      setPhotoUploadError(null);
+      console.info('[ProgressPhoto] before photo upload succeeded', {
+        stage: 0,
+      });
+      void publishMoodiEvent({
+        kind: 'photo',
+        title: 'Before photo saved',
+        body: `Your starting photo for ${taskName} is ready.`,
+        eventKey: `photo:${photoRecord.id}`,
+        taskId: taskId || null,
+        sessionId,
+        photoId: photoRecord.id,
+        milestone: 0,
+        shareWithParents: Boolean(taskId),
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] before-photo event failed', error);
+      });
       setCameraOpen(false);
       setCameraReady(false);
     } catch (error) {
-      Alert.alert(
-        'Unable to take photo',
-        error instanceof Error ? error.message : 'Please try again.'
+      setCameraOpen(false);
+      setCameraReady(false);
+      const message =
+        error instanceof Error ? error.message : 'Please try taking the photo again.';
+      console.error('[ProgressPhoto] before photo operation failed', {
+        stage: 0,
+        phase: failurePhase,
+        errorType: error instanceof Error ? error.name : 'UnknownError',
+        ...describeMoodiPhotoError(error),
+      });
+      setPhotoUploadError(
+        capturedUri && authUserIdRef.current === captureUserId ? message : null
       );
+      if (failurePhase === 'upload' && authUserIdRef.current === captureUserId) {
+        void publishMoodiEvent({
+          kind: 'photo',
+          title: 'Photo upload needs another try',
+          body: 'Your local preview is still available. Try saving the photo again.',
+          eventKey: `photo-upload-failed:${sessionId}:0:${Date.now()}`,
+          sessionId,
+        }).catch((notificationError) => {
+          console.warn('[MoodiNotifications] photo-upload-failed event failed', notificationError);
+        });
+      }
+      Alert.alert(
+        capturedUri ? 'Before photo upload failed' : 'Unable to take photo',
+        message
+      );
+    } finally {
+      cameraOwnerIdRef.current = null;
+      setUploadingBeforePhoto(false);
+    }
+  };
+
+  const retryBeforePhotoUpload = async () => {
+    const photo = localBeforePhoto;
+    const captureUserId = authUserId;
+    if (
+      !photo ||
+      photo.ownerId !== captureUserId ||
+      !captureUserId ||
+      uploadingBeforePhoto
+    ) {
+      return;
+    }
+
+    beforePhotoMutationVersionRef.current += 1;
+    setUploadingBeforePhoto(true);
+    setPhotoUploadError(null);
+    let phase: 'upload' | 'metadata' = photo.storagePath ? 'metadata' : 'upload';
+    try {
+      let storagePath = photo.storagePath;
+      if (!storagePath) {
+        const fileSessionId = sessionId.replace(/[^a-zA-Z0-9_-]/g, '-');
+        const fileName = `procrastination-before-${fileSessionId}-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}.jpg`;
+        console.info('[ProgressPhoto] before photo retry started', { stage: 0 });
+        const upload = await uploadMoodiPhoto(
+          photo.uri,
+          fileName,
+          captureUserId,
+        );
+        if (upload.error || !upload.path) {
+          console.error('[ProgressPhoto] before photo retry upload failed', {
+            stage: 0,
+            ...upload.errorDetails,
+          });
+          throw new Error(upload.error ?? 'The before photo was not saved.');
+        }
+        storagePath = upload.path;
+        if (!isOwnedPhotoPath(storagePath, captureUserId)) {
+          throw new Error('The photo upload returned an unexpected account path.');
+        }
+        if (authUserIdRef.current !== captureUserId) {
+          throw new Error('Your account changed. The photo was not saved to this screen.');
+        }
+        setLocalBeforePhoto((current) =>
+          current?.ownerId === captureUserId && current.uri === photo.uri
+            ? { ...current, storagePath }
+            : current
+        );
+      }
+
+      if (
+        !isOwnedPhotoPath(storagePath, captureUserId) ||
+        authUserIdRef.current !== captureUserId
+      ) {
+        throw new Error('Your account changed. Please retry from the current account.');
+      }
+
+      phase = 'metadata';
+      const photoRecord = await saveProgressPhotoReference({
+        taskId: taskId || null,
+        sessionId,
+        milestone: 0,
+        storagePath,
+      });
+      if (authUserIdRef.current !== captureUserId) {
+        throw new Error('Your account changed. The photo was not saved to this screen.');
+      }
+
+      setBeforePhotoUri(storagePath);
+      setPhotoUploadError(null);
+      console.info('[ProgressPhoto] before photo retry succeeded', { stage: 0 });
+      void publishMoodiEvent({
+        kind: 'photo',
+        title: 'Before photo saved',
+        body: `Your starting photo for ${taskName} is ready.`,
+        eventKey: `photo:${photoRecord.id}`,
+        taskId: taskId || null,
+        sessionId,
+        photoId: photoRecord.id,
+        milestone: 0,
+        shareWithParents: Boolean(taskId),
+      }).catch((error) => {
+        console.warn('[MoodiNotifications] before-photo retry event failed', error);
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Please try saving the photo again.';
+      console.error('[ProgressPhoto] before photo retry failed', {
+        stage: 0,
+        phase,
+        ...describeMoodiPhotoError(error),
+      });
+      setPhotoUploadError(message);
+      Alert.alert('Before photo save failed', message);
+    } finally {
+      setUploadingBeforePhoto(false);
     }
   };
 
   const toggleStep = (id: string) => {
+    localStepChangesRef.current = true;
     setSteps((currentSteps) =>
       currentSteps.map((step) =>
         step.id === id ? { ...step, complete: !step.complete } : step
@@ -378,14 +922,29 @@ function ProcrastinationContent({
 
             <Text style={styles.logo}>♡ Moodi</Text>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-              onPress={() => setNotificationsOpen(true)}
-              style={styles.circleButton}
-            >
-              <Text style={styles.circleIcon}>🔔</Text>
-            </Pressable>
+            <NotificationBell
+              renderTrigger={({ onPress, unreadCount }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    unreadCount > 0
+                      ? `Notifications, ${unreadCount} unread`
+                      : 'Notifications'
+                  }
+                  onPress={onPress}
+                  style={styles.circleButton}
+                >
+                  <Text style={styles.circleIcon}>🔔</Text>
+                  {unreadCount > 0 ? (
+                    <View style={styles.notificationBadge}>
+                      <Text style={styles.notificationBadgeText}>
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+              )}
+            />
           </View>
 
           <View style={styles.heroCard}>
@@ -434,7 +993,7 @@ function ProcrastinationContent({
                   category: categoryName,
                   ...(taskId ? { taskId } : {}),
                   ...(sessionId ? { sessionId } : {}),
-                  ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                  ...(beforePhotoPath ? { beforePhotoUri: beforePhotoPath } : {}),
                 },
               })
             }
@@ -455,28 +1014,67 @@ function ProcrastinationContent({
                 <View style={styles.clutterHeading}>
                   <Text style={styles.sectionTitle}>Current Clutter</Text>
                   <Text style={styles.sectionSubtitle}>
-                    Reference image only — not your before photo.
+                    {photoUploadError
+                      ? 'Your photo is preview-only because upload failed.'
+                      : displayBeforePhotoUri
+                        ? 'Your captured before photo.'
+                        : beforePhotoPath && !photoLoadError
+                          ? 'Loading your saved before photo.'
+                          : beforePhotoPath
+                            ? 'Your saved before photo could not be loaded.'
+                            : 'Reference image only — not your before photo.'}
                   </Text>
                 </View>
               </View>
               <View style={styles.photoFrame}>
-                <Image
-                  source={deskReferencePhoto}
-                  style={styles.photoPreviewImage}
-                  resizeMode="cover"
-                  accessibilityLabel="Reference image of a cluttered desk, not a user photo"
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Expand desk reference photo"
-                  onPress={() => setReferencePhotoExpanded(true)}
-                  style={styles.expandButton}
-                >
-                  <Text style={styles.expandIcon}>⤢</Text>
-                </Pressable>
+                {displayBeforePhotoUri ? (
+                  <Image
+                    source={{ uri: displayBeforePhotoUri }}
+                    style={styles.photoPreviewImage}
+                    resizeMode="cover"
+                    accessibilityLabel="Your before photo"
+                  />
+                ) : beforePhotoPath && !photoLoadError ? (
+                  <View style={styles.photoPlaceholder}>
+                    <Text style={styles.photoPlaceholderText}>
+                      Loading your saved before photo…
+                    </Text>
+                  </View>
+                ) : beforePhotoPath ? (
+                  <View style={styles.photoPlaceholder}>
+                    <Text style={styles.photoPlaceholderText}>
+                      Your saved before photo could not be loaded.
+                    </Text>
+                  </View>
+                ) : (
+                  <Image
+                    source={deskReferencePhoto}
+                    style={styles.photoPreviewImage}
+                    resizeMode="cover"
+                    accessibilityLabel="Reference image of a cluttered desk, not a user photo"
+                  />
+                )}
+                {(displayBeforePhotoUri || (!beforePhotoPath && !photoLoadError)) && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      displayBeforePhotoUri
+                        ? 'Expand your before photo'
+                        : 'Expand desk reference photo'
+                    }
+                    onPress={() =>
+                      displayBeforePhotoUri
+                        ? setPhotoExpanded(true)
+                        : setReferencePhotoExpanded(true)
+                    }
+                    style={styles.expandButton}
+                  >
+                    <Text style={styles.expandIcon}>⤢</Text>
+                  </Pressable>
+                )}
                 <View style={styles.photoCaption}>
                   <Text style={styles.photoCaptionText}>
-                    Reference image — not your photo
+                    {clutterPhotoCaption}
                   </Text>
                 </View>
               </View>
@@ -509,10 +1107,20 @@ function ProcrastinationContent({
                   ref={cameraRef}
                   style={styles.cameraPreview}
                   facing="back"
-                  onCameraReady={() => setCameraReady(true)}
+                  onCameraReady={() => {
+                    setCameraReady(true);
+                    console.info('[ProgressPhoto] before camera preview ready', {
+                      stage: 0,
+                    });
+                  }}
                   onMountError={(error) => {
+                    console.error('[ProgressPhoto] before camera mount failed', {
+                      stage: 0,
+                      errorType: error instanceof Error ? error.name : 'CameraMountError',
+                    });
                     setCameraOpen(false);
                     setCameraReady(false);
+                    cameraOwnerIdRef.current = null;
                     Alert.alert('Camera unavailable', error.message);
                   }}
                 />
@@ -521,10 +1129,10 @@ function ProcrastinationContent({
                 </Text>
               </View>
             ) : (
-              beforePhotoUri ? (
+              displayBeforePhotoUri ? (
                 <View style={styles.photoFrame}>
                   <Image
-                    source={{ uri: beforePhotoUri }}
+                    source={{ uri: displayBeforePhotoUri }}
                     style={styles.photoPreviewImage}
                     resizeMode="cover"
                     accessibilityLabel="Your before photo"
@@ -538,8 +1146,20 @@ function ProcrastinationContent({
                     <Text style={styles.expandIcon}>⤢</Text>
                   </Pressable>
                   <View style={styles.photoCaption}>
-                    <Text style={styles.photoCaptionText}>Before photo</Text>
+                    <Text style={styles.photoCaptionText}>
+                      {photoUploadError
+                        ? 'Local photo preview — upload failed'
+                        : uploadingBeforePhoto
+                          ? 'Saving your before photo…'
+                          : 'Before photo'}
+                    </Text>
                   </View>
+                </View>
+              ) : beforePhotoPath && !photoLoadError ? (
+                <View style={styles.photoPlaceholder}>
+                  <Text style={styles.photoPlaceholderText}>
+                    Loading your saved before photo…
+                  </Text>
                 </View>
               ) : (
                 <View style={styles.photoPlaceholder}>
@@ -548,7 +1168,9 @@ function ProcrastinationContent({
                     Your starting point is up to you
                   </Text>
                   <Text style={styles.photoPlaceholderText}>
-                    Take a before photo, or skip straight to your first step.
+                    {photoLoadError
+                      ? 'Your saved photo could not be loaded. Retake it or skip straight to your first step.'
+                      : 'Take a before photo, or skip straight to your first step.'}
                   </Text>
                 </View>
               )
@@ -561,6 +1183,8 @@ function ProcrastinationContent({
                 <Pressable
                   key={button}
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: uploadingBeforePhoto }}
+                  disabled={uploadingBeforePhoto}
                   style={[
                     styles.cameraButton,
                     button === 'Snap Photo' && styles.snapButton,
@@ -573,7 +1197,11 @@ function ProcrastinationContent({
                       button === 'Snap Photo' && styles.snapButtonText,
                     ]}
                   >
-                    {button === 'Snap Photo' ? '⌾  Snap Photo' : button}
+                    {button === 'Snap Photo'
+                      ? uploadingBeforePhoto
+                        ? 'Saving Photo…'
+                        : '⌾  Snap Photo'
+                      : button}
                   </Text>
                 </Pressable>
               ))}
@@ -582,6 +1210,8 @@ function ProcrastinationContent({
             <View style={styles.actionRow}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ disabled: uploadingBeforePhoto }}
+                disabled={uploadingBeforePhoto}
                 style={({ pressed }) => [
                   styles.actionButton,
                   styles.photoAction,
@@ -590,10 +1220,18 @@ function ProcrastinationContent({
                 onPress={openCamera}
               >
                 <Text style={styles.actionIcon}>📷</Text>
-                <Text style={styles.actionText}>Take Before Photo</Text>
+                <Text style={styles.actionText}>
+                  {uploadingBeforePhoto
+                    ? 'Saving Photo…'
+                    : displayBeforePhotoUri
+                      ? 'Retake Before Photo'
+                      : 'Take Before Photo'}
+                </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ disabled: uploadingBeforePhoto }}
+                disabled={uploadingBeforePhoto}
                 style={({ pressed }) => [
                   styles.actionButton,
                   styles.breakDownAction,
@@ -607,7 +1245,9 @@ function ProcrastinationContent({
                       category: categoryName,
                       ...(taskId ? { taskId } : {}),
                       ...(sessionId ? { sessionId } : {}),
-                      ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                      ...(beforePhotoPath
+                        ? { beforePhotoUri: beforePhotoPath }
+                        : {}),
                     },
                   })
                 }
@@ -617,6 +1257,25 @@ function ProcrastinationContent({
               </Pressable>
             </View>
           )}
+          {photoUploadError &&
+            localBeforePhoto?.ownerId === authUserId &&
+            !cameraOpen && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Retry saving the before photo"
+                accessibilityState={{ disabled: uploadingBeforePhoto }}
+                disabled={uploadingBeforePhoto}
+                onPress={() => void retryBeforePhotoUpload()}
+                style={({ pressed }) => [
+                  styles.retryUploadButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.retryUploadButtonText}>
+                  {uploadingBeforePhoto ? 'Retrying upload…' : 'Retry Photo Upload'}
+                </Text>
+              </Pressable>
+            )}
 
           <View style={[styles.lowerGrid, wideLayout && styles.lowerGridWide]}>
             <View
@@ -757,7 +1416,9 @@ function ProcrastinationContent({
                     category: categoryName,
                     ...(taskId ? { taskId } : {}),
                     ...(sessionId ? { sessionId } : {}),
-                    ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                    ...(beforePhotoPath
+                      ? { beforePhotoUri: beforePhotoPath }
+                      : {}),
                   },
                 });
               }}
@@ -776,7 +1437,9 @@ function ProcrastinationContent({
                     category: categoryName,
                     ...(taskId ? { taskId } : {}),
                     ...(sessionId ? { sessionId } : {}),
-                    ...(beforePhotoUri ? { beforePhotoUri } : {}),
+                    ...(beforePhotoPath
+                      ? { beforePhotoUri: beforePhotoPath }
+                      : {}),
                   },
                 });
               }}
@@ -787,36 +1450,10 @@ function ProcrastinationContent({
           </View>
         </View>
       )}
-      {notificationsOpen && (
-        <View style={styles.menuOverlay}>
-          <View style={styles.menuCard}>
-            <View style={styles.menuHeader}>
-              <Text style={styles.menuTitle}>Notifications</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss notifications"
-                onPress={() => setNotificationsOpen(false)}
-                style={styles.menuClose}
-              >
-                <Text style={styles.menuCloseText}>×</Text>
-              </Pressable>
-            </View>
-            <Text style={styles.menuItemText}>You are all caught up.</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setNotificationsOpen(false)}
-              style={styles.menuItem}
-            >
-              <Text style={styles.menuItemText}>Got it</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-
-      {photoExpanded && beforePhotoUri && !cameraOpen && (
+      {photoExpanded && displayBeforePhotoUri && !cameraOpen && (
         <View style={styles.fullscreenPhoto}>
           <Image
-            source={{ uri: beforePhotoUri }}
+            source={{ uri: displayBeforePhotoUri }}
             style={styles.fullscreenPhotoImage}
             resizeMode="contain"
             accessibilityLabel="Expanded before photo"
@@ -889,6 +1526,26 @@ const styles = StyleSheet.create({
     borderColor: MOODI_THEME.colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: MOODI_THEME.colors.gold,
+    borderWidth: 1,
+    borderColor: '#5E168D',
+  },
+  notificationBadgeText: {
+    color: '#35145E',
+    fontSize: 10,
+    fontWeight: '800',
   },
   circleIcon: {
     color: MOODI_THEME.colors.textPrimary,
@@ -1184,6 +1841,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
     marginBottom: 18,
+  },
+  retryUploadButton: {
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    marginTop: -10,
+    marginBottom: 14,
+    paddingHorizontal: 15,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#4d2d78',
+    borderWidth: 1,
+    borderColor: MOODI_THEME.colors.gold,
+  },
+  retryUploadButtonText: {
+    color: MOODI_THEME.colors.gold,
+    fontSize: 13,
+    fontWeight: '700',
   },
   actionButton: {
     flex: 1,

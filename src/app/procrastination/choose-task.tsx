@@ -17,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import BottomNav from '@/components/BottomNav';
+import NotificationBell from '@/components/notifications/NotificationBell';
 import { MOODI_THEME } from '../../theme/moodiTheme';
 import { useAppState } from '../../moodiBrain/useAppState';
 
@@ -499,19 +500,29 @@ export default function ChooseTaskScreen() {
             <Text style={styles.logo}>♡ Moodi</Text>
 
             <View style={styles.topButtons}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Notifications"
-                onPress={() =>
-                  setHeaderNotice({
-                    title: 'Notifications',
-                    message: 'You are all caught up.',
-                  })
-                }
-                style={styles.circleButton}
-              >
-                <Text style={styles.circleIcon}>♧</Text>
-              </Pressable>
+              <NotificationBell
+                renderTrigger={({ onPress, unreadCount }) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      unreadCount > 0
+                        ? `Notifications, ${unreadCount} unread`
+                        : 'Notifications'
+                    }
+                    onPress={onPress}
+                    style={[styles.circleButton, styles.notificationTrigger]}
+                  >
+                    <Text style={styles.circleIcon}>♧</Text>
+                    {unreadCount > 0 ? (
+                      <View style={styles.notificationBadge}>
+                        <Text style={styles.notificationBadgeText}>
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                )}
+              />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Settings"
@@ -877,6 +888,26 @@ const styles = StyleSheet.create({
     borderColor: '#D5A6F1',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  notificationTrigger: { position: 'relative' },
+  notificationBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: MOODI_THEME.colors.gold,
+    borderWidth: 1,
+    borderColor: '#61178C',
+  },
+  notificationBadgeText: {
+    color: '#35145E',
+    fontSize: 9,
+    fontWeight: '800',
   },
   circleIcon: {
     color: '#FFF2FF',

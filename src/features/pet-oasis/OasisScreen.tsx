@@ -10,7 +10,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { applyEvent, PetEvent, PetStats, STARTING_STATS } from '../../game/mochiBrain/stats';
+import type { PetEvent } from '../../moodiBrain/stats';
 import { getMochiMood, MochiMood } from '../../game/mochiBrain/mood';
 import { colors, fonts, LAYOUT } from '../../shared/theme/theme';
 import { Art } from '../../features/pet-oasis/components/Art';
@@ -24,6 +24,8 @@ import { useSpotlight } from '../../shared/tutorial/SpotlightProvider';
 import { OASIS_TUTORIAL } from '../../shared/tutorial/tutorialSteps';
 import { hasSeenIntro, hasSeenTutorial, markTutorialSeen } from '../../shared/lib/onboarding';
 import BottomNav from '../../components/BottomNav';
+import { publishMoodiEvent } from '@/lib/notifications';
+import { useAppState } from '@/moodiBrain/useAppState';
 
 const BACKDROP = require('../../../assets/images/pet-oasis/pet-oasis-backdrop.png');
 
@@ -36,14 +38,9 @@ const MOCHI_PLACEHOLDER: Record<MochiMood, string> = {
   sick: '(• x •)', // require('../../assets/images/mochi/mochi-sick-1.png'),
 };
 
-function useMockPet() {
-  const [stats, setStats] = useState<PetStats>(STARTING_STATS);
-  const send = (event: PetEvent) => setStats((s) => applyEvent(s, event));
-  return { stats, send };
-}
-
 export default function OasisScreen() {
-  const { stats, send } = useMockPet();
+  const stats = useAppState((state) => state.petStats);
+  const send = useAppState((state) => state.triggerPetEvent);
   const mood = getMochiMood(stats);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -55,6 +52,19 @@ export default function OasisScreen() {
   // Wait until we're in the browser before choosing a layout, so server and browser HTML match.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  const recordOasisActivity = (event: PetEvent, activity: string) => {
+    send(event);
+    void publishMoodiEvent({
+      kind: 'pet',
+      title: 'Mochi activity',
+      body: activity,
+      eventKey: `oasis:${event.type}:${Date.now()}`,
+      shareWithParents: true,
+    }).catch((error) => {
+      console.warn('[MoodiNotifications] Oasis event failed', error);
+    });
+  };
 
   // Landscape when the window is wider than tall AND big enough to be a laptop/desktop/tablet.
   // The size checks keep a phone turned sideways in the compact portrait layout.
@@ -90,8 +100,18 @@ export default function OasisScreen() {
   }, [mounted, tutorial, start]);
 
   const items: InventoryItem[] = [
-    { key: 'food', label: 'Food', icon: 'food', onPress: () => send({ type: 'PET_FED_FOOD' }) },
-    { key: 'snack', label: 'Snack', icon: 'snack', onPress: () => send({ type: 'PET_FED_SNACK' }) },
+    {
+      key: 'food',
+      label: 'Food',
+      icon: 'food',
+      onPress: () => recordOasisActivity({ type: 'PET_FED_FOOD' }, 'You fed Mochi.'),
+    },
+    {
+      key: 'snack',
+      label: 'Snack',
+      icon: 'snack',
+      onPress: () => recordOasisActivity({ type: 'PET_FED_SNACKS' }, 'You gave Mochi a snack.'),
+    },
     { key: 'clean', label: 'Clean Mochi', icon: 'brush', disabled: true },
   ];
 
@@ -146,7 +166,9 @@ export default function OasisScreen() {
       ref={registerTarget('action-bar')}
       targetRef={registerTarget}
       items={items}
-      onSleep={() => send({ type: 'PET_RESTED' })}
+      onSleep={() =>
+        recordOasisActivity({ type: 'PET_RESTED' }, 'Mochi took a rest.')
+      }
     />
   );
 

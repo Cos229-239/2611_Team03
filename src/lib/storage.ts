@@ -2,25 +2,98 @@
 
 const BUCKET = 'photo-bucket';
 
+export interface MoodiPhotoUploadError {
+  bucket: string;
+  message: string;
+  status: number | null;
+  statusCode: string | null;
+  code: string | null;
+  details: string | null;
+  hint: string | null;
+}
+
+export interface MoodiPhotoUploadResult {
+  url: string | null;
+  path: string | null;
+  error: string | null;
+  errorDetails: MoodiPhotoUploadError | null;
+}
+
+function sanitizeErrorText(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0) return null;
+  return value
+    .replace(/\b(?:Bearer\s+)?eyJ[a-zA-Z0-9._-]+\b/g, '[redacted]')
+    .replace(/\bhttps?:\/\/[^\s"'<>]+/gi, '[redacted-url]')
+    .replace(
+      /(authorization|api[_-]?key|token|password|secret)(\s*[:=]\s*)[^\s,;]+/gi,
+      '$1$2[redacted]'
+    );
+}
+
+export function describeMoodiPhotoError(
+  error: unknown,
+): MoodiPhotoUploadError {
+  const properties =
+    error && typeof error === 'object'
+      ? (error as Record<string, unknown>)
+      : {};
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof properties.message === 'string'
+        ? properties.message
+        : 'Photo upload failed.';
+
+  return {
+    bucket: BUCKET,
+    message: sanitizeErrorText(message) ?? 'Photo upload failed.',
+    status: typeof properties.status === 'number' ? properties.status : null,
+    statusCode: sanitizeErrorText(properties.statusCode),
+    code: sanitizeErrorText(properties.code),
+    details:
+      sanitizeErrorText(properties.details) ??
+      sanitizeErrorText(properties.error),
+    hint: sanitizeErrorText(properties.hint),
+  };
+}
+
+function failedUpload(error: unknown): MoodiPhotoUploadResult {
+  const errorDetails = describeMoodiPhotoError(error);
+  return {
+    url: null,
+    path: null,
+    error: errorDetails.message,
+    errorDetails,
+  };
+}
+
 // uploads a photo from web or mobile into the user's own folder
 export async function uploadMoodiPhoto(
   fileUri: string,
   fileName: string,
-): Promise<{ url: string | null; path: string | null; error: string | null }> {
-  const { data: userData } = await supabase.auth.getUser();
-  const userId = userData.user?.id;
-
-  if (!userId) {
-    return { url: null, path: null, error: 'Must be logged in to upload photos.' };
-  }
-
-  // keep each user's files in their own folder so security rules pass
-  const path = `${userId}/${Date.now()}-${fileName}`;
-
+  expectedUserId?: string,
+): Promise<MoodiPhotoUploadResult> {
   try {
+    const { data: userData, error: authError } = await supabase.auth.getUser();
+    if (authError) return failedUpload(authError);
+    const userId = userData.user?.id;
+    if (!userId) {
+      return failedUpload(new Error('Must be logged in to upload photos.'));
+    }
+    if (expectedUserId && userId !== expectedUserId) {
+      return failedUpload(
+        new Error('Your account changed before the photo upload started.'),
+      );
+    }
+
+    // Keep each user's files in their own folder so storage policies can scope access.
+    const path = `${userId}/${Date.now()}-${fileName}`;
     // turn the local image uri into raw bytes supabase can store
     const response = await fetch(fileUri);
     const arrayBuffer = await response.arrayBuffer();
+    if (arrayBuffer.byteLength === 0) {
+      return failedUpload(new Error('The captured image contains no data.'));
+    }
 
     const { error: uploadError } = await supabase.storage
       .from(BUCKET)
@@ -30,14 +103,18 @@ export async function uploadMoodiPhoto(
       });
 
     if (uploadError) {
-      return { url: null, path: null, error: uploadError.message };
+      return failedUpload(uploadError);
     }
 
     const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(path);
-    return { url: publicData.publicUrl, path, error: null };
+    return {
+      url: publicData.publicUrl,
+      path,
+      error: null,
+      errorDetails: null,
+    };
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Photo upload failed.';
-    return { url: null, path: null, error: message };
+    return failedUpload(err);
   }
 }
 

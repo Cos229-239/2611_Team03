@@ -5,6 +5,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { publishMoodiEvent } from '@/lib/notifications';
 
 const BackgroundImage = require('@/assets/images/Mochi-moonlit-nook.png');
 const ChimeSound = require('@/assets/sounds/chime.mp3');
@@ -43,6 +44,32 @@ export default function Index() {
   const [timerRunning, setTimerRunning] = useState(true);
   const chimeRef = useRef<ChimeHandle>(null);
   const wasActive = useRef(false);
+  const focusSessionIdRef = useRef<string | null>(null);
+
+  const publishFocusEvent = (
+    event: 'started' | 'paused' | 'resumed' | 'completed' | 'ended',
+    sessionId: string
+  ) => {
+    void publishMoodiEvent({
+      kind: 'focus',
+      title:
+        event === 'completed'
+          ? 'Focus session complete'
+          : event === 'ended'
+            ? 'Focus session ended'
+            : `Focus session ${event}`,
+      body:
+        event === 'completed'
+          ? 'You finished your focus timer.'
+          : event === 'ended'
+            ? 'Your focus timer ended early.'
+            : `You ${event} a focus timer.`,
+      eventKey: `focus:${sessionId}:${event}:${Date.now()}`,
+      sessionId,
+    }).catch((error) => {
+      console.warn('[MoodiNotifications] focus event failed', error);
+    });
+  };
 
   const playChime = () => {
     chimeRef.current?.play();
@@ -56,6 +83,10 @@ export default function Index() {
       if (wasActive.current) {
         playChime();
         wasActive.current = false;
+        if (focusSessionIdRef.current) {
+          publishFocusEvent('completed', focusSessionIdRef.current);
+          focusSessionIdRef.current = null;
+        }
       }
       return;
     }
@@ -69,6 +100,11 @@ export default function Index() {
   }, [timerRunning, secondsLeft]);
 
   const addFiveMinutes = () => {
+    if (secondsLeft <= 0) {
+      const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      focusSessionIdRef.current = sessionId;
+      publishFocusEvent('started', sessionId);
+    }
     setSecondsLeft((seconds) => seconds + 5 * 60);
     if (secondsLeft <= 0) {
       setTimerRunning(true);
@@ -78,7 +114,11 @@ export default function Index() {
   const endTimerEarly = () => {
     if (secondsLeft > 0) {
       playChime();
+      if (focusSessionIdRef.current) {
+        publishFocusEvent('ended', focusSessionIdRef.current);
+      }
     }
+    focusSessionIdRef.current = null;
     wasActive.current = false;
     setTimerRunning(false);
     setSecondsLeft(0);
@@ -123,7 +163,16 @@ export default function Index() {
 
           <Pressable
             style={styles.control}
-            onPress={() => setTimerRunning((running) => !running)}
+            onPress={() => {
+              const nextRunning = !timerRunning;
+              setTimerRunning(nextRunning);
+              if (focusSessionIdRef.current && secondsLeft > 0) {
+                publishFocusEvent(
+                  nextRunning ? 'resumed' : 'paused',
+                  focusSessionIdRef.current
+                );
+              }
+            }}
             accessibilityRole="button"
             accessibilityLabel={timerRunning ? 'Pause timer' : 'Resume timer'}
           >
