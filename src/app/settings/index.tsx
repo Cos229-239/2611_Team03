@@ -1,4 +1,4 @@
-﻿import { supabase } from '../../lib/supabase';
+import { supabase } from '../../lib/supabase';
 // Account and family profile settings screen wired to MOODI_THEME and BottomNav
 import React, { useEffect, useState } from 'react';
 import {

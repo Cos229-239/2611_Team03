@@ -1,10 +1,9 @@
 ﻿import { router } from 'expo-router';
-import { Image, Platform, Pressable, StyleSheet, Text, View, } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
 import ImageViewer from '@/components/image-viewer'; // this lin allows the app to use the image viewer component created in the image-viewer file that makes the images work
-import BottomNav from '@/components/BottomNav'; // this line allows the app to use the bottom nav component created in the BottomNav file that makes the bottom navigation work
 
 const PlaceholderImage = require('@/assets/images/mascot-hello.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
@@ -17,29 +16,36 @@ export default function Index() {
         style={styles.backgroundImage}
         resizeMode="cover"
       /> 
-      <View style={styles.contentWrapper}>
+       <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrapper}
+      >
         <Text style={styles.title}>Welcome to Moodi</Text>
+
         <View style={styles.imageContainer}>
           <ImageViewer imgSource={PlaceholderImage} />
         </View>
+
         <View style={styles.footerContainer}>
           <Button
             theme="primary"
-            label="Get Started"
+            label="Create Account"
             onPress={() => router.replace('/MoodiWelcome/AccountCreation')} 
           />
-          {/* ===================================================================== */}
-          {/* START TEMP LOGIN LINK — SAFE TO DELETE ENTIRE BLOCK                   */}
-          {/* Just threw this on here so we could log in without creating accounts  */}
-          {/* until Elias can get to it when he gets home.                          */}
-          {/* ===================================================================== */}
-          <Pressable onPress={() => router.replace('/MoodiLogin' as any)}>
-            <Text style={styles.tempLoginLink}>Already have an account? Log in</Text>
-          </Pressable>
-          {/* END TEMP LOGIN LINK ================================================= */}
+          <Button
+            theme="primary"
+            label="Login"
+            onPress={() => router.replace('/MoodiLogin')} 
+          />
+          <Button
+            theme="primary"
+            label="Use Passkey"
+            onPress={() => router.replace('/(tabs)/PetOasis')} 
+          />
+          
           <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -50,8 +56,8 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     backgroundColor: '#24003D',
   },
   container: {
-    flex: 1,                
-    
+    flex: 1,
+    backgroundColor: '#24003D'             
   },
   backgroundImage: {
     position: 'absolute',
@@ -64,7 +70,7 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     backgroundColor: '#24003D',
   },
   contentWrapper: {
-    flex: Platform.select({ web: undefined, default: 1 }),
+    flexGrow: 1,
     width: '100%',
     maxWidth: Platform.select({ web: 700, default: 450 }),
     justifyContent: 'space-between',
@@ -74,7 +80,7 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
   },
   imageContainer: {
     flex: Platform.select({ web: undefined, default: 1 }),
-    paddingTop: Platform.select({ web: 96, default: 25 }),
+    paddingTop: Platform.select({ web: 0, default: 25 }),
     transform: Platform.select({ web: [], default: [{ scale: .85}] }),
   },
   footerContainer: {
@@ -104,6 +110,10 @@ const styles = StyleSheet.create({   //These blocks of code style the differnt e
     fontWeight: 'bold',
     fontStyle: 'italic',
     marginBottom: 16,
+  },
+  scrollView: {
+    width: '100%',
+    flex: 1,
   },
 });
 
