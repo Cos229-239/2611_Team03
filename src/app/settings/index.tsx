@@ -76,7 +76,7 @@ export default function SettingsScreen() {
       }
       return;
     }
-    router.replace('/MoodiLogin' as any);
+    router.replace('/MoodiWelcome' as any);
   };
 
   return (
