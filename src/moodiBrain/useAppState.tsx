@@ -643,6 +643,23 @@ export const useAppState = create<AppState>()(
       };
     });
     if (approvedTask) {
+      void (async () => {
+        const { data, error } = await supabase.auth.getUser();
+        if (error || !data.user) return;
+        const { error: syncError } = await upsertRemoteTask({
+          id: approvedTask.id,
+          owner_id: data.user.id,
+          title: approvedTask.title,
+          effort: approvedTask.effort,
+          treat_reward: approvedTask.treatReward,
+          progress: 'completed',
+          due_date: approvedTask.targetDate,
+          requires_photo_review: approvedTask.requiresReview,
+        });
+        if (syncError) throw syncError;
+      })().catch((error) => {
+        console.warn('[MoodiNotifications] task approval sync failed', error);
+      });
       void publishMoodiEvent({
         kind: 'task',
         title: 'Task approved',

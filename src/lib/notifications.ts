@@ -1,4 +1,4 @@
-﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { supabase } from '@/lib/supabase';
@@ -229,7 +229,7 @@ export async function getNotificationPreferences(): Promise<MoodiNotificationPre
   if (error) throw new Error(error.message);
   return {
     in_app_enabled: data?.in_app_enabled ?? true,
-    task_reminders_enabled: data?.task_reminders_enabled ?? false,
+    task_reminders_enabled: data?.task_reminders_enabled ?? true,
     push_enabled: data?.push_enabled ?? false,
     quiet_hours_start: data?.quiet_hours_start ?? null,
     quiet_hours_end: data?.quiet_hours_end ?? null,

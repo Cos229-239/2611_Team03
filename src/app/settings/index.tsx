@@ -118,7 +118,7 @@ export default function SettingsScreen() {
       setFamilyJoinCode('');
       setAuthenticatedUserId(session?.user.id ?? null);
       setInAppNotifications(true);
-      setGentleReminders(false);
+      setGentleReminders(true);
       setFamilyActionError('');
       setFamilyActionNotice('');
       setPreferencesLoaded(false);
