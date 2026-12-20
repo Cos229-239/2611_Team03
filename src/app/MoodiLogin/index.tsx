@@ -58,10 +58,10 @@ export default function Login() {
 
   const handleForgotPassword = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const trimmedEmail = email.trimEnd();
+    const trimmedEmail = email.trim();
 
     if(!trimmedEmail || !emailRegex.test(trimmedEmail)){
-      const msg = 'Enter a valid email adress in the email box first, then forgot password.';
+      const msg = 'Enter a valid email address in the email box first, then tap forgot password.';
       if(Platform.OS === 'web'){
         alert(msg);
       }else{
@@ -81,7 +81,7 @@ export default function Login() {
       return;
     }
 
-    const successMsg = 'Password reset instructions have been sent to ${trimmedEmail}.';
+    const successMsg = `Password reset instructions have been sent to ${trimmedEmail}.`;
     if(Platform.OS === 'web'){
       alert(successMsg);
     }else{

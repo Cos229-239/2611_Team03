@@ -1,4 +1,4 @@
-﻿// React Native Imports and color, navigation, and shared app state
+// React Native Imports and color, navigation, and shared app state
 import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -327,7 +327,7 @@ return (
             </View>
 
             {/* Adult approval toggle when assigning or reviewing tasks */}
-            {currentRole === 'adult' && assignedTo !== 'adult-1' ? (
+            {currentRole === 'adult' && connectedChildren.length > 0 && assignedTo !== 'adult-1' ? (
               <View style={styles.switchRow}>
                 <View style={styles.switchTextWrap}>
                   <Text style={styles.switchTitle}>Require Adult Approval</Text>

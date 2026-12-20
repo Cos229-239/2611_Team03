@@ -48,7 +48,7 @@ export const ART_FALLBACK: Record<ArtKey, string> = {
   happyFace: '😊',
   bondHands: '🫶',
   food: '🥣',
-  snack: '🍪',
+  snack: '🪱',
   brush: '🪮',
   sleepBubble: '💤',
   sparkle: '✦',

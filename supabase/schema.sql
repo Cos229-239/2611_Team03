@@ -86,7 +86,7 @@ create table if not exists public.tasks (
   category text,
   effort integer not null default 1 check (effort between 1 and 4),
   treat_reward integer not null default 1,
-  progress text not null default 'not_started' check (progress in ('not_started', 'in_progress', 'pending-review', 'completed')),
+  progress text not null default 'not_started' check (progress in ('planned', 'not_started', 'in_progress', 'pending-review', 'completed')),
   due_date text,
   requires_photo_review boolean not null default false,
   before_photo_url text,
@@ -131,6 +131,7 @@ create table if not exists public.pet_state (
   health integer not null default 80,
   happiness integer not null default 80,
   energy integer not null default 80,
+  bond integer not null default 0,
   treats_balance integer not null default 3,
   streak_days integer not null default 0,
   is_streak_active boolean not null default false,
@@ -152,3 +153,4 @@ create policy "users insert own pet_state"
 create policy "users update own pet_state"
   on public.pet_state for update
   using (auth.uid() = user_id);
+

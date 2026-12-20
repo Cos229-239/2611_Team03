@@ -10,7 +10,7 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { applyEvent, PetEvent, PetStats, STARTING_STATS } from '../../game/mochiBrain/stats';
+import type { PetEvent } from '../../moodiBrain/stats';
 import { getMochiMood, MochiMood } from '../../game/mochiBrain/mood';
 import { colors, fonts, LAYOUT } from '../../shared/theme/theme';
 import { Art } from '../../features/pet-oasis/components/Art';
@@ -24,27 +24,25 @@ import { useSpotlight } from '../../shared/tutorial/SpotlightProvider';
 import { OASIS_TUTORIAL } from '../../shared/tutorial/tutorialSteps';
 import { hasSeenIntro, hasSeenTutorial, markTutorialSeen } from '../../shared/lib/onboarding';
 import BottomNav from '../../components/BottomNav';
+import { publishMoodiEvent } from '@/lib/notifications';
+import { useAppState } from '@/moodiBrain/useAppState';
 import { fetchPetState, savePetState } from '@/lib/petState';
 
 const BACKDROP = require('../../../assets/images/pet-oasis/pet-oasis-backdrop.png');
 
 // Text faces until the Mochi art per mood exists.
 const MOCHI_PLACEHOLDER: Record<MochiMood, string> = {
-  happy: '(^ ‿ ^)', // require('../../assets/images/mochi/mochi-happy-1.png'),
-  idle: '(• ‿ •)', // require('../../assets/images/mochi/mochi-idle-1.png'),
-  sad: '(• ︵ •)', // require('../../assets/images/mochi/mochi-sad-1.png'),
-  sleeping: '(- ‿ -) zZ', // require('../../assets/images/mochi/mochi-sleeping-1.png'),
-  sick: '(• x •)', // require('../../assets/images/mochi/mochi-sick-1.png'),
+  happy: '(^ â€¿ ^)', // require('../../assets/images/mochi/mochi-happy-1.png'),
+  idle: '(â€¢ â€¿ â€¢)', // require('../../assets/images/mochi/mochi-idle-1.png'),
+  sad: '(â€¢ ï¸µ â€¢)', // require('../../assets/images/mochi/mochi-sad-1.png'),
+  sleeping: '(- â€¿ -) zZ', // require('../../assets/images/mochi/mochi-sleeping-1.png'),
+  sick: '(â€¢ x â€¢)', // require('../../assets/images/mochi/mochi-sick-1.png'),
 };
 
-function useMockPet() {
-  const [stats, setStats] = useState<PetStats>(STARTING_STATS);
-  const send = (event: PetEvent) => setStats((s) => applyEvent(s, event));
-  return { stats, send };
-}
-
 export default function OasisScreen() {
-  const { stats, send } = useMockPet();
+  const stats = useAppState((state) => state.petStats);
+  const send = useAppState((state) => state.triggerPetEvent);
+  const feedPet = useAppState((state) => state.feedPet);
   const mood = getMochiMood(stats);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -57,13 +55,26 @@ export default function OasisScreen() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  const recordOasisActivity = (event: PetEvent, activity: string) => {
+    send(event);
+    void publishMoodiEvent({
+      kind: 'pet',
+      title: 'Mochi activity',
+      body: activity,
+      eventKey: `oasis:${event.type}:${Date.now()}`,
+      shareWithParents: true,
+    }).catch((error) => {
+      console.warn('[MoodiNotifications] Oasis event failed', error);
+    });
+  };
+
   // Landscape when the window is wider than tall AND big enough to be a laptop/desktop/tablet.
   // The size checks keep a phone turned sideways in the compact portrait layout.
   const landscape = mounted && width > height && width >= LANDSCAPE_MIN_WIDTH && height >= LANDSCAPE_MIN_HEIGHT;
 
   // First-time order is enforced HERE, so it doesn't matter which path led to the Oasis:
-  //   intro not seen yet       → go to the intro (/onboarding) first
-  //   intro seen, tutorial not → run the spotlight tutorial (also runs when asked with ?tutorial=1)
+  //   intro not seen yet       â†’ go to the intro (/onboarding) first
+  //   intro seen, tutorial not â†’ run the spotlight tutorial (also runs when asked with ?tutorial=1)
   // Finishing OR skipping the tutorial marks it seen. The short delay lets the HUD lay out first; the
   // spotlight keeps re-measuring after that, so late layout changes are fine.
   useEffect(() => {
@@ -91,8 +102,18 @@ export default function OasisScreen() {
   }, [mounted, tutorial, start]);
 
   const items: InventoryItem[] = [
-    { key: 'food', label: 'Food', icon: 'food', onPress: () => send({ type: 'PET_FED_FOOD' }) },
-    { key: 'snack', label: 'Snack', icon: 'snack', onPress: () => send({ type: 'PET_FED_SNACK' }) },
+    {
+      key: 'food',
+      label: 'Food',
+      icon: 'food',
+      onPress: () => feedPet(1, 'PET_FED_FOOD'),
+    },
+    {
+      key: 'snack',
+      label: 'Snack',
+      icon: 'snack',
+      onPress: () => feedPet(1, 'PET_FED_SNACKS'),
+    },
     { key: 'clean', label: 'Clean Mochi', icon: 'brush', disabled: true },
   ];
 
@@ -147,7 +168,9 @@ export default function OasisScreen() {
       ref={registerTarget('action-bar')}
       targetRef={registerTarget}
       items={items}
-      onSleep={() => send({ type: 'PET_RESTED' })}
+      onSleep={() =>
+        recordOasisActivity({ type: 'PET_RESTED' }, 'Mochi took a rest.')
+      }
     />
   );
 
@@ -260,3 +283,4 @@ const styles = StyleSheet.create({
   sideSlot: { width: 300, alignItems: 'center' },
   bondSlotWide: { width: 300 }, // no alignItems center here, or the bar shrinks to zero width
 });
+

@@ -103,13 +103,13 @@ export default function OnboardingScreen() {
     }
     await markIntroSeen(); // the Oasis checks this, so the intro always comes before the tutorial
     // Hand off to the entry gate, which forwards to the Pet Oasis with the spotlight tutorial on.
-    router.replace({ pathname: '/', params: { tutorial: '1' } });
+    router.replace('/(tabs)/PetOasis');
   };
 
   const skip = async () => {
     await markIntroSeen();
     await markTutorialSeen(); // skipping the intro skips the spotlight tutorial too
-    router.replace({ pathname: '/', params: { tutorial: '1' } });
+    router.replace('/(tabs)/PetOasis');
   };
 
   const dots = (
