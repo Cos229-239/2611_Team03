@@ -4,8 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
 import ImageViewer from '@/components/image-viewer'; // this lin allows the app to use the image viewer component created in the image-viewer file that makes the images work
-import BottomNav from '@/components/BottomNav'; // this line allows the app to use the bottom nav component created in the BottomNav file that makes the bottom navigation work
-
 const PlaceholderImage = require('@/assets/images/mascot-passkeycreate.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
