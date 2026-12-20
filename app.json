@@ -10,8 +10,10 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "This app uses Face ID for authentication."
-      }
+        "NSFaceIDUsageDescription": "This app uses Face ID for authentication.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.moodidevteam.moodi"
     },
     "android": {
       "adaptiveIcon": {
