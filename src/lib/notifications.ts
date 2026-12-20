@@ -178,6 +178,21 @@ export async function markAllNotificationsRead(): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+export async function archiveAllNotifications(): Promise<void> {
+  const userId = await getAuthenticatedUserId();
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from('notifications')
+    .update({
+      archived_at: now,
+      read_at: now,
+    })
+    .eq('recipient_id', userId)
+    .is('archived_at', null);
+
+  if (error) throw new Error(error.message);
+}
+
 export async function archiveNotification(notificationId: string): Promise<void> {
   const userId = await getAuthenticatedUserId();
   const { error } = await supabase

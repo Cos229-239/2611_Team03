@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import {
+  archiveAllNotifications,
   archiveNotification,
   getUnreadNotificationCount,
   listNotifications,
@@ -147,8 +148,15 @@ export default function NotificationBell({
     }
   };
 
-  const clearAll = () => {
-    setNotifications([]);
+  const clearAll = async () => {
+    try {
+      await archiveAllNotifications();
+      await refresh();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Notifications could not be cleared.'
+      );
+    }
   };
 
   const markAllRead = async () => {
