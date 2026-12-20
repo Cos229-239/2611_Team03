@@ -1,69 +1,15 @@
-import { Image, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import * as LocalAuthentication from 'expo-local-authentication';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import ImageViewer from '@/components/image-viewer';
 import BottomNav from '@/components/BottomNav';
-import { router } from 'expo-router';
+import ImageViewer from '@/components/image-viewer';
 
 const PlaceholderImage = require('@/assets/images/mascot-passkey.png');
 const BackgroundImage = require('@/assets/images/Dreamy-Lavender-Cloud-Pattern.png');
 
 export default function CreatePasskey() {
-  const handleAuthentication = async (method: 'Face ID' | 'Fingerprint') => {
-    try {
-      if(Platform.OS === 'web') {
-        router.replace('/Moodi_focus_front_end');
-        return;
-      }
-
-      const hasHardware = await LocalAuthentication.hasHardwareAsync();
-      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-      if (!hasHardware || !isEnrolled) {
-        Alert.alert(
-          'Error', 'This device does not support biometric authentication.',
-          [{text: 'continue', onPress: () => router.replace('/Moodi_focus_front_end')}]
-        );
-        return;
-      }
-
-      const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: `Allow Moodi to use ${method} to create a passkey`,
-        cancelLabel: 'Cancel',
-        disableDeviceFallback: false,
-      });
-
-      if(result.success){
-        router.replace('/MoodiWelcome/PasskeyCreated');
-      }
-    } catch{
-      Alert.alert('Error', 'An error occurred during authentication.');
-    }
-  };
-
-  const handlePasskeyPress = (method: 'Face ID' | 'Fingerprint') => {
-    if (Platform.OS === 'web') {
-      const confirm = window.confirm(`Allow Moodi to use ${method} to create a passkey?`);
-      if (confirm) {
-        handleAuthentication(method);
-      }
-      return;
-    }
-
-    Alert.alert(
-      'Allow Biometric Acesss',
-      'Moodi would like to use your biometric data to create a passkey for easy sign-in. This will allow you to log in quickly and securely without entering your password every time.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Allow', onPress: () => handleAuthentication(method) },
-      ]
-    );
-  };
-  
   return (
-    
     <SafeAreaView style={styles.container}>
       <Image
         source={BackgroundImage}
@@ -74,7 +20,7 @@ export default function CreatePasskey() {
         style={styles.scrollView}
         contentContainerStyle={styles.contentWrapper}
       >
-        <Text style={styles.subtitle}>✧Moodi✧</Text>
+        <Text style={styles.subtitle}>Moodi</Text>
                 <View style={styles.divider} />
         <Text style={styles.title}>Create a Passkey</Text>
         <Text style={styles.description}>Remove the hassle of logging in every time and create a psskey for easy sign-in
@@ -91,7 +37,7 @@ export default function CreatePasskey() {
             />
             <Pressable
               style={styles.passkeyButton}
-              onPress={() => handlePasskeyPress('Face ID')}
+              onPress={() => alert('Face Recognition pressed!')}
             >
               <Text style={styles.buttonText}>Face{'\n'}Recognition</Text>
             </Pressable>
@@ -107,22 +53,17 @@ export default function CreatePasskey() {
             />
             <Pressable
               style={styles.passkeyButton}
-              onPress={() => handlePasskeyPress('Fingerprint')}
+              onPress={() => alert('Fingerprint pressed!')}
             >
               <Text style={styles.buttonText}>Fingerprint</Text>
             </Pressable>
           </View>
         </View>
-        <Pressable
-            style={styles.skipButton}
-            onPress={() => router.replace('/Moodi_focus_front_end')}
-          >
-            <Text style={styles.skipButtonText}>Skip</Text>
-          </Pressable>
         <View style={styles.imageContainer}>
           <ImageViewer imgSource={PlaceholderImage} />
         </View>
       </ScrollView>
+      <BottomNav />
     </SafeAreaView>
   );
 }
@@ -159,7 +100,7 @@ const styles = StyleSheet.create({
   imageContainer: {         //styles the image container to be centered and aligned properly
     flex: Platform.select({ web: undefined, default: 1 }),
     paddingTop: Platform.select({ web: 40, default: 40 }),
-    transform: Platform.select({ web: [], default: [{ scale: .85}] }),
+    transform: Platform.select({ web: [], default: [{ scale: .80}] }),
   },
   description: {
     color: '#fff',
@@ -210,7 +151,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   subtitle: {        //styles the subtitle text on the screen
-    color: '#D58BF3',
+    color: '#fff',
     fontSize: 30,
     fontWeight: 'bold',
     marginTop: 16,
@@ -219,18 +160,5 @@ const styles = StyleSheet.create({
     width: '50%',
     height: 2,
     backgroundColor: '#6A0DAD',
-  },
-  skipButton: {
-    backgroundColor: '#6A0DAD',
-    borderColor: '#FFD700',
-    borderRadius: 24,
-    paddingVertical: 16,
-    paddingHorizontal: 30,
-    borderWidth: 2,
-  },
-  skipButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
   },
 });

@@ -1,4 +1,4 @@
-{
+﻿{
   "expo": {
     "name": "Moodi",
     "slug": "Moodi",
@@ -30,8 +30,8 @@
       "package": "com.moodidevteam.moodi",
       "softwareKeyboardLayoutMode": "resize"
     },
-    "web": {
-      "output": "server",
+        "web": {
+      "output": "single",
       "favicon": "./assets/images/Moodi-mascot.png"
     },
     "plugins": [
@@ -53,11 +53,9 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "extra": {
+ "extra": {
       "router": {
-        "asyncRoutes": {
-          "web": true
-        }
+        "asyncRoutes": false
       },
       "eas": {
         "projectId": "aca68385-2ca2-44c2-acf4-de303d44d51e"
