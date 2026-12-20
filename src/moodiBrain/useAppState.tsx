@@ -751,7 +751,7 @@ export const useAppState = create<AppState>()(
           health: remotePet.health,
           happiness: remotePet.happiness,
           energy: remotePet.energy,
-          bond: state.petStats.bond ?? STARTING_STATS.bond,
+          bond: remotePet.bond ?? state.petStats.bond ?? STARTING_STATS.bond,
         };
         next.petSync = {
           ...state.petSync,

@@ -1,5 +1,5 @@
-// src/components/hud/InventoryPanel.tsx
-// "INVENTORY & INTERACTION": 1x3 item tiles + a Sleep button. X collapses the panel.
+// src/features/pet-oasis/components/InventoryPanel.tsx
+// "INVENTORY & INTERACTION": 1x3 item tiles (each with a count badge) + a Sleep button. X collapses the panel.
 
 import { forwardRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +14,8 @@ export type InventoryItem = {
   icon: ArtKey;
   onPress?: () => void;
   disabled?: boolean;
+  /** How many you have. Shows a ×N badge; at 0 the tile is greyed out and can't be tapped. Omit for no badge. */
+  count?: number;
 };
 
 type Props = {
@@ -50,34 +52,48 @@ export const InventoryPanel = forwardRef<ViewHandle, Props>(function InventoryPa
       {open && (
         <>
           <View style={styles.tiles}>
-            {items.map((item) => (
-              <Pressable
-                key={item.key}
-                ref={targetRef?.(`item-${item.key}`)}
-                collapsable={false}
-                onPress={item.onPress}
-                disabled={item.disabled}
-                accessibilityRole="button"
-                accessibilityLabel={item.disabled ? `${item.label} (coming soon)` : item.label}
-                accessibilityState={{ disabled: !!item.disabled }}
-                style={({ pressed }) => [
-                  styles.tile,
-                  pressed && !item.disabled && styles.tilePressed,
-                  item.disabled && styles.tileDisabled,
-                ]}
-              >
-                <Art name={item.icon} size={42} />
-                {item.disabled && <View style={styles.disabledVeil} pointerEvents="none" />}
-              </Pressable>
-            ))}
+            {items.map((item) => {
+              const outOfStock = item.count !== undefined && item.count <= 0;
+              const disabled = item.disabled || outOfStock;
+              const a11yLabel = item.disabled
+                ? `${item.label} (coming soon)`
+                : item.count !== undefined
+                  ? `${item.label}, ${item.count} left`
+                  : item.label;
+              return (
+                <Pressable
+                  key={item.key}
+                  ref={targetRef?.(`item-${item.key}`)}
+                  collapsable={false}
+                  onPress={item.onPress}
+                  disabled={disabled}
+                  accessibilityRole="button"
+                  accessibilityLabel={a11yLabel}
+                  accessibilityState={{ disabled }}
+                  style={({ pressed }) => [
+                    styles.tile,
+                    pressed && !disabled && styles.tilePressed,
+                    disabled && styles.tileDisabled,
+                  ]}
+                >
+                  <Art name={item.icon} size={42} />
+                  {disabled && <View style={styles.disabledVeil} pointerEvents="none" />}
+                  {item.count !== undefined && !item.disabled && (
+                    <View style={styles.badge} pointerEvents="none">
+                      <Text style={styles.badgeText}>×{item.count}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
           </View>
 
           <Pressable
             ref={targetRef?.('sleep-button')}
             collapsable={false}
             onPress={onSleep}
-            accessibilityRole="button"
             disabled={sleepDisabled}
+            accessibilityRole="button"
             accessibilityLabel="Put Mochi to sleep"
             accessibilityState={{ disabled: sleepDisabled }}
             style={({ pressed }) => [
@@ -132,6 +148,18 @@ const styles = StyleSheet.create({
   tilePressed: { transform: [{ scale: 0.94 }], backgroundColor: 'rgba(139, 92, 246, 0.5)' },
   tileDisabled: { borderColor: colors.frameSoft, opacity: 0.45 },
   disabledVeil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30, 30, 40, 0.55)' },
+  badge: {
+    position: 'absolute',
+    right: 3,
+    bottom: 3,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 8,
+    backgroundColor: 'rgba(10, 6, 24, 0.85)',
+    borderWidth: 1,
+    borderColor: colors.frame,
+  },
+  badgeText: { color: '#ffffff', fontSize: 10, fontWeight: '800' },
   sleepBtn: {
     flexDirection: 'row',
     alignItems: 'center',

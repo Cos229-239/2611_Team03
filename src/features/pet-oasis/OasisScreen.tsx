@@ -10,7 +10,6 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { applyEvent, PetEvent, PetStats, STARTING_STATS } from '../../game/mochiBrain/stats';
 import { getMochiMood, MochiMood } from '../../game/mochiBrain/mood';
 import { colors, fonts, LAYOUT } from '../../shared/theme/theme';
 import { Art } from '../../features/pet-oasis/components/Art';
@@ -24,7 +23,7 @@ import { useSpotlight } from '../../shared/tutorial/SpotlightProvider';
 import { OASIS_TUTORIAL } from '../../shared/tutorial/tutorialSteps';
 import { hasSeenIntro, hasSeenTutorial, markTutorialSeen } from '../../shared/lib/onboarding';
 import BottomNav from '../../components/BottomNav';
-import { fetchPetState, savePetState } from '@/lib/petState';
+import { useAppState } from '../../moodiBrain/useAppState';
 
 const BACKDROP = require('../../../assets/images/pet-oasis/pet-oasis-backdrop.png');
 
@@ -37,14 +36,13 @@ const MOCHI_PLACEHOLDER: Record<MochiMood, string> = {
   sick: '(• x •)', // require('../../assets/images/mochi/mochi-sick-1.png'),
 };
 
-function useMockPet() {
-  const [stats, setStats] = useState<PetStats>(STARTING_STATS);
-  const send = (event: PetEvent) => setStats((s) => applyEvent(s, event));
-  return { stats, send };
-}
-
 export default function OasisScreen() {
-  const { stats, send } = useMockPet();
+  // THE pet lives in the team's useAppState (shared by every screen, saved to Supabase).
+  // Treats are the inventory: a meal costs 3, a snack costs 1 (MEAL_TREAT_COST / SNACK_TREAT_COST there).
+  const stats = useAppState((s) => s.petStats);
+  const treats = useAppState((s) => s.petSync.treatsBalance);
+  const feedPet = useAppState((s) => s.feedPet);
+  const petEvent = useAppState((s) => s.triggerPetEvent);
   const mood = getMochiMood(stats);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -91,8 +89,8 @@ export default function OasisScreen() {
   }, [mounted, tutorial, start]);
 
   const items: InventoryItem[] = [
-    { key: 'food', label: 'Food', icon: 'food', onPress: () => send({ type: 'PET_FED_FOOD' }) },
-    { key: 'snack', label: 'Snack', icon: 'snack', onPress: () => send({ type: 'PET_FED_SNACK' }) },
+    { key: 'food', label: 'Food', icon: 'food', count: Math.floor(treats / 3), onPress: () => feedPet(3, 'PET_FED_FOOD') },
+    { key: 'snack', label: 'Snack', icon: 'snack', count: treats, onPress: () => feedPet(1, 'PET_FED_SNACKS') },
     { key: 'clean', label: 'Clean Mochi', icon: 'brush', disabled: true },
   ];
 
@@ -147,7 +145,7 @@ export default function OasisScreen() {
       ref={registerTarget('action-bar')}
       targetRef={registerTarget}
       items={items}
-      onSleep={() => send({ type: 'PET_RESTED' })}
+      onSleep={() => petEvent({ type: 'PET_RESTED' })}
     />
   );
 

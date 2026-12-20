@@ -7,8 +7,8 @@ import type { ImageSourcePropType } from 'react-native';
 import type { MoodiPose } from './SpotlightProvider';
 
 export const MOODI_POSES: Record<MoodiPose, ImageSourcePropType | undefined> = {
-  sit: undefined, //   require('../../../assets/images/tutorial/moodi-sit.png')
-  jump: undefined, //  require('../../../assets/images/tutorial/moodi-jump.png')
-  wave: undefined, //  require('../../../assets/images/tutorial/moodi-wave.png')
-  stand: undefined, // require('../../../assets/images/tutorial/moodi-stand.png')
+  sit: require('../../../assets/images/pet-oasis/moodi/moodi-chill.png'),
+  jump: require('../../../assets/images/pet-oasis/moodi/moodi-running.png'),
+  wave: require('../../../assets/images/pet-oasis/moodi/moodi-blush.png'),
+  stand: require('../../../assets/images/pet-oasis/moodi/moodi-default.png')
 };
