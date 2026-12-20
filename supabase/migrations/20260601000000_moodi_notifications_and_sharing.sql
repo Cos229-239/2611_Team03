@@ -593,63 +593,6 @@ begin
     on conflict (recipient_id, event_key) do nothing;
   end if;
 
-  if p_share_with_parents then
-    insert into public.notifications (
-      recipient_id, actor_id, kind, title, body, event_key,
-      task_id, session_id, photo_id, milestone
-    )
-    select family.parent_id, actor, event_kind, btrim(p_title), btrim(p_body),
-           btrim(p_event_key), p_task_id, p_session_id, p_photo_id, p_milestone
-      from public.family_links family
-     where family.child_id = actor
-       and (p_photo_id is null or family.share_progress)
-       and (
-         p_task_id is null
-         or exists (
-           select 1
-             from public.tasks task
-            where task.id = p_task_id
-              and task.assigned_to_child_id = family.connected_child_id
-         )
-       )
-       and (
-         p_photo_id is null
-         or exists (
-           select 1
-             from public.task_progress_photos photo
-            where photo.id = p_photo_id
-              and photo.owner_id = actor
-              and photo.task_id is not distinct from p_task_id
-         )
-       )
-       and coalesce((
-         select preferences.in_app_enabled
-           from public.notification_preferences preferences
-          where preferences.user_id = family.parent_id
-       ), true)
-    on conflict (recipient_id, event_key) do nothing;
-  end if;
-
-  if event_kind in ('task', 'pet') and p_task_id is not null then
-    insert into public.notifications (
-      recipient_id, actor_id, kind, title, body, event_key,
-      task_id, session_id, photo_id, milestone
-    )
-    select family.child_id, actor, event_kind, btrim(p_title), btrim(p_body),
-           btrim(p_event_key), p_task_id, p_session_id, p_photo_id, p_milestone
-      from public.family_links family
-      join public.tasks task
-        on task.id = p_task_id
-       and task.owner_id = actor
-       and task.assigned_to_child_id = family.connected_child_id
-     where family.parent_id = actor
-       and coalesce((
-         select preferences.in_app_enabled
-           from public.notification_preferences preferences
-          where preferences.user_id = family.child_id
-       ), true)
-    on conflict (recipient_id, event_key) do nothing;
-  end if;
 end;
 $$;
 

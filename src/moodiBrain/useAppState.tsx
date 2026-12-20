@@ -88,7 +88,7 @@ const calculateEarnedTreats = (task: Task, allTasks: Task[]): number => {
     }
   }
 
-  const baseReward = task.effort >= 3 ? MEAL_TREAT_COST + SNACK_TREAT_COST : SNACK_TREAT_COST;
+  const baseReward = task.treatReward || (task.effort === 4 ? 6 : task.effort === 3 ? 4 : task.effort === 2 ? 2 : 1);
   return Math.max(1, Math.round(baseReward * multiplier));
 };
 

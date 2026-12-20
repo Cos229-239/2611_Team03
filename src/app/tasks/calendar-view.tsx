@@ -1,4 +1,4 @@
-﻿// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
+// Main Calendar & Task Dashboard screen connecting Daily/Weekly views to Mochi's live state
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -518,10 +518,10 @@ export default function CalendarTaskMainScreen() {
             <Pressable
               style={[
                 styles.feedBtn,
-                (petSync.treatsBalance < 3 || petStats.health >= 90) && styles.feedBtnDisabled,
+                (petSync.treatsBalance < 1 || petStats.health >= 90) && styles.feedBtnDisabled,
               ]}
-              onPress={() => feedPet(3, 'PET_FED_FOOD')}
-              disabled={petSync.treatsBalance < 3 || petStats.health >= 90}
+              onPress={() => feedPet(1, 'PET_FED_FOOD')}
+              disabled={petSync.treatsBalance < 1 || petStats.health >= 90}
             >
               <View style={styles.feedBtnContent}>
                 <Text style={styles.feedBtnText}>Feed ({petSync.treatsBalance})</Text>

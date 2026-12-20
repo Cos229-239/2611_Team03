@@ -1,10 +1,11 @@
-﻿
+
 import ImageViewer from '@/components/image-viewer';
 import MoodiButton from '@/components/ui/MoodiButton';
 import MoodiHeader from '@/components/ui/MoodiHeader';
 import { useAppState } from '@/moodiBrain/useAppState';
 import { MOODI_THEME } from '@/theme/moodiTheme';
 import { router } from 'expo-router';
+import { hasSeenIntro } from '@/shared/lib/onboarding';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -40,9 +41,10 @@ export default function Index() {
           label="I'm an Adult"
           variant="primary"
           style={styles.button}
-          onPress={() => {
+          onPress={async () => {
             setCurrentRole('adult');
-            router.replace('/onboarding');
+            const seen = await hasSeenIntro();
+            router.replace(seen ? '/(tabs)/PetOasis' : '/onboarding');
           }}
         />
 
@@ -50,9 +52,10 @@ export default function Index() {
           label="I'm a Child"
           variant="gold"
           style={styles.button}
-          onPress={() => {
+          onPress={async () => {
             setCurrentRole('child');
-            router.replace('/onboarding');
+            const seen = await hasSeenIntro();
+            router.replace(seen ? '/(tabs)/PetOasis' : '/onboarding');
           }}
         />
       </ScrollView>
