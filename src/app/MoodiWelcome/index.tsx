@@ -1,8 +1,8 @@
 ﻿import { router } from 'expo-router';
-import { Image, Platform, Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import Button from '@/components/button';         // this line allows the app use the button component created in the button file that makes the buttons work
+import Button from '@/components/button'; // this line allows the app use the button component created in the button file that makes the buttons work
 import ImageViewer from '@/components/image-viewer'; // this lin allows the app to use the image viewer component created in the image-viewer file that makes the images work
 
 const PlaceholderImage = require('@/assets/images/mascot-hello.png');
@@ -43,7 +43,7 @@ export default function Index() {
             onPress={() => router.replace('/(tabs)/PetOasis')} 
           />
           
-          <Text style={styles.subtitle}>Task Mangement Made Easy</Text>
+          <Text style={styles.subtitle}>Task Management Made Easy</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
